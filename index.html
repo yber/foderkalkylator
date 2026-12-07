@@ -1760,6 +1760,9 @@
       { id: 'fosforbalans', name: 'Fosforbalans (Mononatriumfosfat)', cat: 'Ren mineral', ts: 0.98, mj: 0.0, smrp: 0, ca: 0.0, p: 240.0, mg: 0.0, nsc: 0, price: 32.0, isMineral: true, def: 0.03 }
     ];
 
+    // Feeds that are soaked and can stand in for part of the hay when a horse has trouble chewing
+    const SOFT_FIBER_IDS = ['lusern-pellets', 'granngarden-graspellets', 'speedi-beet', 'betfor'];
+
     // Hay estimator matrix (values per kg Dry Matter / TS)
     const HAY_MATRIX = {
       grass: {
@@ -1968,10 +1971,15 @@
       // Concentrates, Produce & Minerals totals
       let cMj = 0, cSmrp = 0, cCa = 0, cP = 0, cMg = 0, cTs = 0, cNscGrams = 0, cCost = 0;
       let appleKg = 0;
+      let softFiberKg = 0, softFiberTs = 0;
 
       h.ration.forEach(item => {
         const feed = allFeeds.find(f => f.id === item.feedId);
         if (feed) {
+          if (SOFT_FIBER_IDS.includes(feed.id)) {
+            softFiberKg += item.amountKg;
+            softFiberTs += item.amountKg * (feed.ts ?? 0.88);
+          }
           cMj += item.amountKg * feed.mj;
           cSmrp += item.amountKg * feed.smrp;
           cCa += item.amountKg * feed.ca;
@@ -2005,7 +2013,9 @@
 
       const smrpMj = totMj > 0 ? totSmrp / totMj : 0;
       const caP = totP > 0 ? totCa / totP : 0;
-      const ts100 = (fTs / h.weight) * 100;
+      // With chewing problems, soaked fibre feeds count towards the roughage minimum
+      const extraRoughageTs = h.flags.teeth ? softFiberTs : 0;
+      const ts100 = ((fTs + extraRoughageTs) / h.weight) * 100;
       const nscPctOfTs = totTs > 0 ? ((fNscGrams + cNscGrams) / (totTs * 1000)) * 100 : 0;
 
       // Card 1: SmRp/MJ
@@ -2033,7 +2043,9 @@
       document.getElementById('val-ts').textContent = ts100.toFixed(2) + ' kg';
       if (ts100 >= req.minTsPer100) {
         cardTs.className = 'ratio-card status-ok';
-        document.getElementById('hint-ts').textContent = `Trygg (≥ ${req.minTsPer100})`;
+        document.getElementById('hint-ts').textContent = extraRoughageTs > 0
+          ? `Trygg (≥ ${req.minTsPer100}, inkl. blötlagda fibrer)`
+          : `Trygg (≥ ${req.minTsPer100})`;
       } else {
         cardTs.className = 'ratio-card status-bad';
         document.getElementById('hint-ts').textContent = `Under ${req.minTsPer100} kg!`;
@@ -2088,12 +2100,16 @@
       } else if (appleKg > 1.5) {
         box.className = 'insight-box bad';
         box.innerHTML = `<strong>Kolikrisk – Mycket äpplen (${appleKg.toFixed(1)} kg):</strong> Stora mängder fallfrukt kan störa grovtarmens bakterieflora. Håll äpplen under 1,5 kg/dag.`;
-      } else if (h.flags.teeth && h.forageKg > 6) {
+      } else if (h.flags.teeth && h.forageKg >= 3 && softFiberKg < 1.0) {
+        // Betfor is left out with laminitis/EMS because of its sugar content
+        const softFeeds = h.flags.laminitis
+          ? '<em>Lusernpellets</em>, <em>Gräspellets</em> eller <em>Speedi-Beet</em>'
+          : '<em>Lusernpellets</em>, <em>Gräspellets</em>, <em>Speedi-Beet</em> eller <em>Betfor</em>';
         box.className = 'insight-box warn';
-        box.innerHTML = `<strong>Dåliga tänder:</strong> Hästen kan ha svårt att tugga ${h.forageKg} kg stråfoder. Ersätt del av höet med uppblött <em>Lusernpellets</em> och <em>Speedi-Beet/Betfor</em>.`;
+        box.innerHTML = `<strong>Dåliga tänder:</strong> Hästen kan ha svårt att tugga långstrådigt hö. Ersätt vid behov en del av höet med uppblött ${softFeeds}. Blötlägg alltid fodret.`;
       } else if (ts100 < req.minTsPer100) {
         box.className = 'insight-box bad';
-        box.innerHTML = `<strong>Varning – För lite grovfoder:</strong> Hästen får ${ts100.toFixed(2)} kg TS/100 kg kroppsvikt. Öka grovfodret till minst ${(req.minTsTotal / fPerKg.tsFactor).toFixed(1)} kg för maghälsan.`;
+        box.innerHTML = `<strong>Varning – För lite grovfoder:</strong> Hästen får ${ts100.toFixed(2)} kg TS/100 kg kroppsvikt. Öka grovfodret till minst ${(Math.max(0, req.minTsTotal - extraRoughageTs) / fPerKg.tsFactor).toFixed(1)} kg för maghälsan.`;
       } else if (caP < 1.2) {
         box.className = 'insight-box bad';
         box.innerHTML = `<strong>Mineralobalans:</strong> Ca/P-kvoten är under 1,2. Lägg till <em>Lusernpellets</em>, <em>Miner Vit</em> eller <em>Foderkalk</em>.`;
