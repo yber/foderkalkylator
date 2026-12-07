@@ -1274,6 +1274,7 @@
             <button type="button" class="opt-btn active" data-stage="adult">Vuxen<small>Kvot ≥ 6,0</small></button>
             <button type="button" class="opt-btn" data-stage="senior">Senior (18+)<small>+10% MJ, kvot 6,8</small></button>
             <button type="button" class="opt-btn" data-stage="pregnant">Dräktig (mån 8–11)<small>+20% MJ, kvot 7,8</small></button>
+            <button type="button" class="opt-btn" data-stage="lactating">Digivande<small>+50% MJ, kvot 8,0</small></button>
             <button type="button" class="opt-btn" data-stage="young">Unghäst (6–24 mån)<small>Tillväxt, kvot 8,2</small></button>
           </div>
         </div>
@@ -1613,7 +1614,7 @@
         id: 'horse-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         name: name || 'Min Häst',
         weight: 550,
-        stage: 'adult', // 'adult' | 'senior' | 'pregnant' | 'young'
+        stage: 'adult', // 'adult' | 'senior' | 'pregnant' | 'lactating' | 'young'
         workAdd: 0.25,
         typeAdd: 0,
         flags: { laminitis: false, teeth: false, stomach: false },
@@ -1697,6 +1698,12 @@
         targetRatio = 7.8;
         caPer100 = 7.2;
         pPer100 = 5.2;
+      } else if (h.stage === 'lactating') {
+        stageMjMult = 0.50;
+        targetRatio = 8.0;
+        caPer100 = 8.5;
+        pPer100 = 5.5;
+        mgPer100 = 1.8;
       } else if (h.stage === 'young') {
         stageMjMult = 0.25;
         targetRatio = 8.2;
@@ -1705,7 +1712,10 @@
       }
 
       const totalMj = maintMj * (1 + h.workAdd + h.typeAdd + stageMjMult);
-      const totalSmrp = totalMj * targetRatio;
+      // Protein need follows maintenance, work and life stage, not "lättfödd/svårfödd"
+      // (typeAdd only describes how efficiently the horse uses energy)
+      const totalSmrp = maintMj * (1 + h.workAdd + stageMjMult) * targetRatio;
+      targetRatio = totalSmrp / totalMj;
       const mineralMult = 1 + (h.workAdd * 0.25);
       const minTsPer100 = h.flags.stomach ? 1.8 : 1.5;
 
@@ -1790,9 +1800,9 @@
           cCa += item.amountKg * feed.ca;
           cP += item.amountKg * feed.p;
           cMg += item.amountKg * feed.mg;
-          cTs += item.amountKg * (feed.ts || 0.88);
-          cNscGrams += item.amountKg * 1000 * ((feed.nsc || 10) / 100);
-          cCost += item.amountKg * (feed.price || 15);
+          cTs += item.amountKg * (feed.ts ?? 0.88);
+          cNscGrams += item.amountKg * 1000 * ((feed.nsc ?? 10) / 100);
+          cCost += item.amountKg * (feed.price ?? 15);
           if (feed.id === 'apple') appleKg += item.amountKg;
         }
       });
@@ -1830,15 +1840,15 @@
       // Card 2: Ca/P
       const cardCaP = document.getElementById('card-ca-p');
       document.getElementById('val-ca-p').textContent = caP.toFixed(2);
-      if (caP >= 1.15 && caP <= 2.2) {
+      if (caP >= 1.2 && caP <= 1.8) {
         cardCaP.className = 'ratio-card status-ok';
         document.getElementById('hint-ca-p').textContent = 'Bra (1,2–1,8)';
-      } else if (caP < 1.15) {
+      } else if (caP < 1.2) {
         cardCaP.className = 'ratio-card status-bad';
         document.getElementById('hint-ca-p').textContent = 'För låg!';
       } else {
         cardCaP.className = 'ratio-card status-warn';
-        document.getElementById('hint-ca-p').textContent = 'Hög (> 2,2)';
+        document.getElementById('hint-ca-p').textContent = 'Hög (> 1,8)';
       }
 
       // Card 3: TS/100kg
@@ -1894,9 +1904,9 @@
       } else if (ts100 < req.minTsPer100) {
         box.className = 'insight-box bad';
         box.innerHTML = `<strong>Varning – För lite grovfoder:</strong> Hästen får ${ts100.toFixed(2)} kg TS/100 kg kroppsvikt. Öka grovfodret till minst ${(req.minTsTotal / fPerKg.tsFactor).toFixed(1)} kg för maghälsan.`;
-      } else if (caP < 1.15) {
+      } else if (caP < 1.2) {
         box.className = 'insight-box bad';
-        box.innerHTML = `<strong>Mineralobalans:</strong> Ca/P-kvoten är under 1,15. Lägg till <em>Lusernpellets</em>, <em>Miner Vit</em> eller <em>Foderkalk</em>.`;
+        box.innerHTML = `<strong>Mineralobalans:</strong> Ca/P-kvoten är under 1,2. Lägg till <em>Lusernpellets</em>, <em>Miner Vit</em> eller <em>Foderkalk</em>.`;
       } else if (mjPct < 92) {
         box.className = 'insight-box warn';
         box.innerHTML = `<strong>Energiunderskott (${Math.round(mjPct)}%):</strong> Öka grovfodergivan eller lägg till kraftfoder/rapsolja för att täcka energibehovet.`;
@@ -1927,50 +1937,100 @@
         return;
       }
 
-      // Find first feed in ration with a cheaper equivalent that respects laminitis flag
-      let candidateIdx = -1;
-      let targetFeed = null;
-      let sourceFeed = null;
+      // Totals for a ration (forage + feeds) used to compare a ration before and after a swap
+      const req = getRequirements(h);
+      const fPerKg = getForagePerKg(h);
+      const rationTotals = ration => {
+        const t = {
+          mj: h.forageKg * fPerKg.mj, smrp: h.forageKg * fPerKg.smrp,
+          ca: h.forageKg * fPerKg.ca, p: h.forageKg * fPerKg.p,
+          ts: h.forageKg * fPerKg.tsFactor,
+          nscG: h.forageKg * 1000 * (fPerKg.nscPctAsFed / 100)
+        };
+        ration.forEach(r => {
+          const f = allFeeds.find(x => x.id === r.feedId);
+          if (!f) return;
+          t.mj += r.amountKg * f.mj;
+          t.smrp += r.amountKg * f.smrp;
+          t.ca += r.amountKg * f.ca;
+          t.p += r.amountKg * f.p;
+          t.ts += r.amountKg * (f.ts ?? 0.88);
+          t.nscG += r.amountKg * 1000 * ((f.nsc ?? 10) / 100);
+        });
+        return t;
+      };
+      const pctOf = (v, need) => need > 0 ? (v / need) * 100 : 100;
+      const caPDist = t => {
+        const r = t.p > 0 ? t.ca / t.p : 0;
+        return r < 1.2 ? 1.2 - r : r > 1.8 ? r - 1.8 : 0;
+      };
 
-      for (let i = 0; i < h.ration.length; i++) {
+      // A swap is only offered if the ration is still balanced: same energy,
+      // and SmRp, Ca, P, Ca/P (and sugar with laminitis) are not made worse
+      const buildSwap = (i, f, alt) => {
+        const curKg = h.ration[i].amountKg;
+        if (!(f.mj > 0 && alt.mj > 0)) return null;
+        const newKg = Math.round((curKg * f.mj / alt.mj) * 20) / 20; // energy-equivalent, nearest 50 g
+        const monthlySave = Math.round((f.price * curKg - alt.price * newKg) * 30);
+        if (newKg <= 0 || monthlySave < 15) return null;
+
+        const after = h.ration.map(r => ({ ...r }));
+        const existing = after.findIndex(r => r.feedId === alt.id);
+        if (existing !== -1 && existing !== i) {
+          after[existing].amountKg += newKg;
+          after.splice(i, 1);
+        } else {
+          after[i] = { feedId: alt.id, amountKg: newKg };
+        }
+
+        const b = rationTotals(h.ration);
+        const a = rationTotals(after);
+        const worse = (key, need) => {
+          const pb = pctOf(b[key], need), pa = pctOf(a[key], need);
+          return pa < Math.min(pb, 92) - 2;
+        };
+        if (worse('mj', req.mj) || worse('smrp', req.smrp) || worse('ca', req.ca) || worse('p', req.p)) return null;
+        if (caPDist(a) > caPDist(b) + 0.02) return null;
+        if (h.flags.laminitis) {
+          const nscB = b.ts > 0 ? b.nscG / (b.ts * 1000) * 100 : 0;
+          const nscA = a.ts > 0 ? a.nscG / (a.ts * 1000) * 100 : 0;
+          if (nscA > Math.max(10, nscB)) return null;
+        }
+        return { idx: i, existing, curKg, newKg, monthlySave, sourceFeed: f, targetFeed: alt };
+      };
+
+      // Find first feed in ration with a cheaper, nutritionally equivalent alternative
+      let swap = null;
+      for (let i = 0; i < h.ration.length && !swap; i++) {
         const item = h.ration[i];
         if (item.amountKg < 0.2) continue;
         const f = allFeeds.find(x => x.id === item.feedId);
-        if (f && f.swapTo) {
-          const alt = allFeeds.find(x => x.id === f.swapTo);
-          if (alt && alt.price < f.price) {
-            if (h.flags.laminitis && alt.nsc > 10) continue;
-            candidateIdx = i;
-            sourceFeed = f;
-            targetFeed = alt;
-            break;
-          }
-        }
+        const alt = f && f.swapTo ? allFeeds.find(x => x.id === f.swapTo) : null;
+        if (!alt || alt.price >= f.price) continue;
+        if (h.flags.laminitis && alt.nsc > 10) continue;
+        swap = buildSwap(i, f, alt);
       }
 
-      if (candidateIdx !== -1 && sourceFeed && targetFeed) {
-        const curKg = h.ration[candidateIdx].amountKg;
-        const monthlySave = Math.round((sourceFeed.price - targetFeed.price) * curKg * 30);
-        if (monthlySave >= 15) {
-          banner.classList.remove('hidden');
-          applyBtn.classList.remove('hidden');
-          undoBtn.classList.add('hidden');
-          textEl.innerHTML = `💡 <strong>Spara ca ${monthlySave} kr/mån:</strong> Byt ut <strong>${curKg.toFixed(1)} kg ${sourceFeed.name}</strong> mot likvärdigt <strong>${targetFeed.name}</strong>.`;
-          applyBtn.onclick = () => {
-            lastSwapSnapshot = JSON.parse(JSON.stringify(h.ration));
-            const existingAlt = h.ration.findIndex(r => r.feedId === targetFeed.id);
-            if (existingAlt !== -1 && existingAlt !== candidateIdx) {
-              h.ration[existingAlt].amountKg = Number((h.ration[existingAlt].amountKg + curKg).toFixed(2));
-              h.ration.splice(candidateIdx, 1);
-            } else {
-              h.ration[candidateIdx].feedId = targetFeed.id;
-            }
-            textEl.innerHTML = `✅ <strong>Byte genomfört!</strong> Du sparar ca ${monthlySave} kr/mån med ${targetFeed.name}.`;
-            renderRationList();
-            updateAll();
-          };
-          return;
-        }
+      if (swap) {
+        const { idx, existing, curKg, newKg, monthlySave, sourceFeed, targetFeed } = swap;
+        banner.classList.remove('hidden');
+        applyBtn.classList.remove('hidden');
+        undoBtn.classList.add('hidden');
+        textEl.innerHTML = `💡 <strong>Spara ca ${monthlySave} kr/mån:</strong> Byt ut <strong>${curKg.toFixed(2)} kg ${sourceFeed.name}</strong> mot <strong>${newKg.toFixed(2)} kg ${targetFeed.name}</strong> (samma energi, protein och mineraler håller sig inom behovet).`;
+        applyBtn.onclick = () => {
+          lastSwapSnapshot = JSON.parse(JSON.stringify(h.ration));
+          if (existing !== -1 && existing !== idx) {
+            h.ration[existing].amountKg = Number((h.ration[existing].amountKg + newKg).toFixed(2));
+            h.ration.splice(idx, 1);
+          } else {
+            h.ration[idx].feedId = targetFeed.id;
+            h.ration[idx].amountKg = newKg;
+          }
+          textEl.innerHTML = `✅ <strong>Byte genomfört!</strong> Du sparar ca ${monthlySave} kr/mån med ${targetFeed.name}.`;
+          renderRationList();
+          updateAll();
+        };
+        return;
       }
 
       banner.classList.add('hidden');
