@@ -134,7 +134,7 @@
       "price": 14.95,
       "isMineral": false,
       "def": 1,
-      "kgPerDl": 0.06,
+      "kgPerDl": 0.0625,
       "guide": {
         "min": 0.2,
         "max": 0.5,
@@ -190,7 +190,7 @@
       "kgPerDl": 0.05,
       "guide": {
         "max": 0.5,
-        "src": "generellt riktvärde: högst ca 1 g stärkelse per kg kroppsvikt per mål, fördelat på minst 2 mål"
+        "src": "generellt tak, inte ett mål: högst ca 1 g stärkelse per kg kroppsvikt per mål, fördelat på minst 2 mål. De flesta hästar behöver betydligt mindre"
       }
     },
     {

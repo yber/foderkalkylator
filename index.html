@@ -1861,7 +1861,7 @@
     // typical values (varies by brand and batch); feeds without an entry are always shown in kg.
     const KG_PER_DL = {
       'krafft-groov-125': 0.065, 'krafft-groov-90': 0.065, 'krafft-sport': 0.060,
-      'hippo-lowcarb': 0.060, 'granngarden-pellets': 0.065, 'granngarden-graspellets': 0.060,
+      'hippo-lowcarb': 0.060, 'granngarden-pellets': 0.065, 'granngarden-graspellets': 0.0625,
       'lusern-pellets': 0.065, 'lusern-hack': 0.020, 'betfor': 0.040, 'speedi-beet': 0.035,
       'havre': 0.050, 'potatisprotein': 0.065, 'linfrokaka': 0.060, 'rapsolja': 0.092
     };
@@ -1871,7 +1871,7 @@
     // known recommendation are listed; other feeds have no guideline (add one to your own feeds).
     const FEED_GUIDE = {
       'granngarden-graspellets': { min: 0.2, max: 0.5, src: 'Granngårdens rekommendation' },
-      'havre': { max: 0.5, src: 'generellt riktvärde: högst ca 1 g stärkelse per kg kroppsvikt per mål, fördelat på minst 2 mål' },
+      'havre': { max: 0.5, src: 'generellt tak, inte ett mål: högst ca 1 g stärkelse per kg kroppsvikt per mål, fördelat på minst 2 mål. De flesta hästar behöver betydligt mindre' },
       'rapsolja': { max: 0.09, src: 'generellt riktvärde: ca 1 dl per 100 kg' }
     };
     BASE_FEEDS.forEach(f => { if (FEED_GUIDE[f.id]) f.guide = FEED_GUIDE[f.id]; });
@@ -2518,14 +2518,16 @@
 
     // Lower is better: shortfalls are punished hard, overshoot lightly, then cost a little
     function rationPenalty(h, req, t) {
-      // [key, weight, overshoot weight]
-      const NUTR = [['mj', 4, 3], ['smrp', 3, 1], ['ca', 1.5, 0.3], ['p', 1.5, 0.3], ['mg', 1, 0.3]];
+      // [key, weight, overshoot weight, share of the need above which overshoot is penalised]
+      // Energy and protein aim at about 100 %; minerals are allowed more slack because hay already
+      // carries a lot of them.
+      const NUTR = [['mj', 4, 4, 1.05], ['smrp', 3, 3, 1.1], ['ca', 1.5, 0.6, 1.25], ['p', 1.5, 0.6, 1.25], ['mg', 1, 0.3, 1.5]];
       let pen = 0;
-      NUTR.forEach(([key, w, wOver]) => {
+      NUTR.forEach(([key, w, wOver, overFrom]) => {
         const r = req[key] > 0 ? t[key] / req[key] : 1;
         const under = Math.max(0, 1 - r);
-        const over = Math.max(0, r - 1.1);
-        pen += w * (10 * under * under + wOver * over * over);
+        const over = Math.max(0, r - overFrom);
+        pen += w * 10 * (under * under + (wOver / w) * over * over);
       });
       const caPDist = t.caP < 1.2 ? 1.2 - t.caP : t.caP > 2.0 ? t.caP - 2.0 : 0;
       pen += 20 * caPDist * caPDist;
@@ -2534,6 +2536,10 @@
       if (h.flags.laminitis) {
         const excess = Math.max(0, t.nscPct - 10);
         pen += 2 * excess * excess;
+      } else {
+        // Sugar and starch are best kept moderate for every horse
+        const excess = Math.max(0, t.nscPct - 15);
+        pen += 0.3 * excess * excess;
       }
       return pen + 0.0005 * t.cost;
     }
@@ -2584,10 +2590,7 @@
 
       // Mineral feeds are never reduced: they also supply vitamins and trace elements the app doesn't count
       const lo = items.map(({ feed, kg }) => feed.isMineral ? kg : 0);
-      // A feed that is in use never goes below its guideline minimum
       items.forEach(({ feed, kg }, k) => {
-        const gMin = guideKg(feed, h).min;
-        if (gMin > 0 && kg > 0) lo[k] = Math.max(lo[k], gMin);
         // With chewing problems the soaked fibre feeds stand in for hay, so they are never reduced
         if (h.flags.teeth && SOFT_FIBER_IDS.includes(feed.id) && kg > 0) lo[k] = Math.max(lo[k], kg);
       });
@@ -2595,6 +2598,14 @@
         let m = feed.isMineral ? Math.max(0.3, kg) : 4.0;
         if (feed.id === 'apple') m = Math.min(m, 1.5);
         if (h.flags.laminitis && (feed.id === 'morot' || feed.id === 'apple')) m = 0;
+        // Starchy feeds (oats and similar): the guideline is a ceiling, not a target. They may rise
+        // to at most 60 % of it, and not at all with a sensitive stomach or laminitis.
+        if ((feed.nsc ?? 10) >= 30 && !feed.isMineral) {
+          const gCeil = guideKg(feed, h).max;
+          const soft = gCeil > 0 ? 0.6 * gCeil : 0.25 * h.weight / 100;
+          m = Math.min(m, Math.max(kg, soft));
+          if (h.flags.stomach || h.flags.laminitis) m = Math.min(m, kg);
+        }
         const gMax = guideKg(feed, h).max;
         if (gMax > 0) m = Math.min(m, gMax);
         return m;
@@ -2636,6 +2647,16 @@
         x[k + 1] = Math.min(hi[k + 1], Math.max(0, v));
       });
       x[0] = Math.min(hi[0], Math.max(0, x[0]));
+
+      // A feed is either used at or above its guideline minimum, or not at all: pick whichever balances better
+      items.forEach((it, k) => {
+        const gMin = guideKg(it.feed, h).min;
+        if (gMin > 0 && x[k + 1] > 0 && x[k + 1] < gMin && lo[k + 1] === 0) {
+          const up = x.slice(); up[k + 1] = Math.min(hi[k + 1], gMin);
+          const off = x.slice(); off[k + 1] = 0;
+          x[k + 1] = objective(up) <= objective(off) ? up[k + 1] : 0;
+        }
+      });
 
       // Rounding must not push the hay below the minimum amount of roughage
       const roughOf = () => evalRation(h, x[0], items.map((it, k) => ({ feed: it.feed, kg: x[k + 1] }))).rough;
@@ -2691,9 +2712,16 @@
         ? 'Grovfodret blir under minimum för maghälsan. Lägg till eller öka uppblött fiberfoder, till exempel Lusernpellets, Gräspellets eller Speedi-Beet.'
         : 'Grovfodret blir under minimum för maghälsan. Det går inte att åtgärda med valda foder.');
       if (h.flags.laminitis && after.nscPct > 10) notes.push(`Sockerhalten blir ${after.nscPct.toFixed(1).replace('.', ',')} % av TS (över 10 %). Byt mot foder med lägre socker/stärkelse.`);
+      if (pct(after, 'smrp') > 120) notes.push(`Protein hamnar på ${pct(after, 'smrp')} % av behovet. Valda foder innehåller mycket protein. Ett energifoder med lite protein, till exempel rapsolja eller Speedi-Beet, ger energi utan extra protein.`);
+      if (pct(after, 'ca') > 150) notes.push(`Kalcium hamnar på ${pct(after, 'ca')} % av behovet. Hö, lusern och pellets bidrar redan mycket, så ett mineralfoder med mindre kalcium behövs knappast.`);
       if (pct(after, 'mj') > 120) notes.push(`Energin hamnar på ${pct(after, 'mj')} % av behovet. Ett proteinfoder, till exempel Lusernpellets eller Potatisprotein, ger protein utan lika mycket energi.`);
       const infos = [];
       if (h.flags.laminitis && items.some(it => it.feed.id === 'morot' || it.feed.id === 'apple')) infos.push('Morötter och äpplen sätts till 0 vid fång/EMS på grund av sockerinnehållet.');
+      if (items.some(it => (it.feed.nsc ?? 10) >= 30 && !it.feed.isMineral)) {
+        infos.push(h.flags.stomach || h.flags.laminitis
+          ? 'Stärkelserika foder (t.ex. havre) ökas aldrig i förslaget när hästen har känslig mage eller fång.'
+          : 'Stärkelserika foder (t.ex. havre) ökas högst till 60 % av riktvärdet. Riktvärdet är ett tak, inte ett mål.');
+      }
       if (h.flags.teeth) infos.push('Dåliga tänder: höet ökas aldrig, och uppblöta fibrer (lusern, gräspellets, Speedi-Beet, Betfor) minskas aldrig i förslaget.');
       if (items.some(it => it.feed.isMineral)) infos.push('Mineralfoder minskas aldrig i förslaget, eftersom det också ger vitaminer och spårämnen som appen inte räknar.');
       if (!h.ration.length) notes.push('Du har inte valt några kraftfoder eller tillskott, så förslaget gäller bara hö.');
