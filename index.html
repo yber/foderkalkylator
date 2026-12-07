@@ -1162,17 +1162,6 @@
     .custom-feed-row-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
     .custom-feed-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-    .unit-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    .unit-row .btn-group { flex: 0 0 auto; }
-    .unit-row .opt-btn { min-width: 56px; }
-    .unit-hint { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 10px; }
-
     .feed-guide {
       margin-top: 6px;
       font-size: 0.72rem;
@@ -1236,17 +1225,6 @@
     .suggest-box .suggest-note { margin: 6px 0; font-size: 0.78rem; }
     .suggest-box .suggest-warn { color: var(--amber-text); }
     .suggest-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .dl-weight-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-
-    .dl-weight-row label { font-weight: 600; }
 
     .dl-weight-input {
       width: 64px;
@@ -1478,6 +1456,9 @@
       <div class="insight-box ok" id="insightBox">
         Balanserar foderstaten...
       </div>
+
+      <!-- Soaked feed (mash) amount and share of roughage, shown with the "Dåliga tänder" flag -->
+      <div class="insight-box hidden" id="mashNote"></div>
     </aside>
 
     <!-- RIGHT WORKSPACE COLUMN: Vad ger du hästen? -->
@@ -1802,16 +1783,6 @@
         </div>
         <div id="suggestBox" class="suggest-box hidden" role="status"></div>
 
-        <!-- Unit for feed amounts -->
-        <div class="unit-row">
-          <span class="chip-label">Visa mängd i:</span>
-          <div class="btn-group" id="unitGroup">
-            <button type="button" class="opt-btn active" data-unit="kg">kg</button>
-            <button type="button" class="opt-btn" data-unit="dl">dl</button>
-          </div>
-        </div>
-        <p class="unit-hint hidden" id="unitHint">dl är ungefärliga (pellets väger olika mellan märken). Under varje foder kan du skriva in vad 1 dl väger, till exempel från säcken. Mineralfoder anges alltid i gram.</p>
-
         <!-- Active Feed Items List -->
         <div id="feedList" class="feed-list"></div>
       </section>
@@ -2009,6 +1980,8 @@
 
     // Feeds that are soaked and can stand in for part of the hay when a horse has trouble chewing
     const SOFT_FIBER_IDS = ['lusern-pellets', 'granngarden-graspellets', 'speedi-beet', 'betfor'];
+    // Soaking guide used for the mash amount: 1 part dry feed to 3 parts water (Granngården's guide for gräspellets)
+    const MASH_WATER_PARTS = 3;
 
     // Hay estimator matrix (values per kg Dry Matter / TS)
     const HAY_MATRIX = {
@@ -2060,7 +2033,6 @@
       activeHorseId: null,
       horses: [],
       customFeeds: [],
-      unit: 'kg', // how feed amounts are shown: 'kg' | 'dl'
       dlOverrides: {}, // feedId -> kg per dl, set by the user
       guideOverrides: {} // feedId -> { min, max } in kg per 100 kg body weight, set by the user
     };
@@ -2075,7 +2047,6 @@
           if (parsed && Array.isArray(parsed.horses) && parsed.horses.length > 0) {
             appStore = parsed;
             if (!appStore.customFeeds) appStore.customFeeds = [];
-            if (appStore.unit !== 'dl') appStore.unit = 'kg';
             if (!appStore.dlOverrides) appStore.dlOverrides = {};
             if (!appStore.guideOverrides) appStore.guideOverrides = {};
             if (!appStore.horses.find(h => h.id === appStore.activeHorseId)) {
@@ -2087,7 +2058,7 @@
       } catch (e) { /* fallback to default */ }
 
       const first = createDefaultHorse('Min Häst');
-      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [], unit: 'kg', dlOverrides: {}, guideOverrides: {} };
+      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [], dlOverrides: {}, guideOverrides: {} };
       saveStore();
     }
 
@@ -2380,6 +2351,30 @@
         box.innerHTML = `<strong>Välbalanserad foderstat för ${escapeHtml(h.name)}!</strong> Energi, protein, mineraler och grovfodermängd ligger inom rekommenderade värden.`;
       }
 
+      // Soaked feed: how much mash it becomes and how much of the roughage it replaces
+      const mashBox = document.getElementById('mashNote');
+      if (h.flags.teeth && softFiberKg > 0) {
+        const roughTs = fTs + softFiberTs;
+        const share = roughTs > 0 ? softFiberTs / roughTs : 0;
+        const sharePct = Math.round(share * 100);
+        const mashKg = softFiberKg * (1 + MASH_WATER_PARTS);
+        const fmtKg = v => v.toFixed(1).replace('.', ',');
+        let cls = 'insight-box ok';
+        let warn = '';
+        if (share >= 0.999) {
+          cls = 'insight-box warn';
+          warn = '<strong>Allt grovfoder är uppblött fiberfoder.</strong> Hästen får inget långstrå. Ge mängden på många små mål och behåll hö om hästen klarar någon del.';
+        } else if (share > 0.5) {
+          cls = 'insight-box warn';
+          warn = `<strong>Mer än hälften av grovfodret (${sharePct} %) är uppblött fiberfoder.</strong> Behåll så mycket hö som hästen klarar och ersätt bara resten.`;
+        }
+        mashBox.className = cls;
+        mashBox.innerHTML = `${warn ? warn + '<br>' : ''}<strong>Mash:</strong> ${fmtKg(softFiberKg)} kg torrt foder blir ca <strong>${fmtKg(mashKg)} kg</strong> uppblött per dag (1 del foder + ${MASH_WATER_PARTS} delar vatten). Uppblött fiberfoder står för ${sharePct} % av grovfodrets torrsubstans. Dela upp på flera mål.`;
+      } else {
+        mashBox.className = 'insight-box hidden';
+        mashBox.innerHTML = '';
+      }
+
       saveStore();
     }
 
@@ -2636,9 +2631,7 @@
       x[0] = Math.round(x[0] * 2) / 2;
       items.forEach((it, k) => {
         let v = x[k + 1];
-        const kPerDl = amountUnit(it.feed).unit === 'dl' ? kgPerDlOf(it.feed) : 0;
         if (it.feed.isMineral) v = Math.round(v * 100) / 100;
-        else if (kPerDl) v = Math.round(v / kPerDl * 2) / 2 * kPerDl;
         else v = Math.round(v * 20) / 20;
         x[k + 1] = Math.min(hi[k + 1], Math.max(0, v));
       });
@@ -2654,7 +2647,7 @@
     }
 
     function rationSignature(h) {
-      return JSON.stringify([h.weight, h.stage, h.workAdd, h.typeAdd, h.flags, h.forageKg, h.foragePrice, h.forageTab, h.est, h.custom, h.ration, appStore.unit]);
+      return JSON.stringify([h.weight, h.stage, h.workAdd, h.typeAdd, h.flags, h.forageKg, h.foragePrice, h.forageTab, h.est, h.custom, h.ration]);
     }
 
     let suggestion = null;
@@ -2804,8 +2797,6 @@
       return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    // How a feed's amount is entered and shown: g for minerals, dl when the user picked dl and the
-    // feed has a known weight per dl, otherwise kg. The ration itself always stores kg.
     // Weight per dl in kg: the user's own value if set, else the built-in estimate, else 0 (unknown)
     function kgPerDlOf(feed) {
       return (appStore.dlOverrides && appStore.dlOverrides[feed.id]) || feed.kgPerDl || 0;
@@ -2822,29 +2813,47 @@
       }
     }
 
+    // How a feed's amount is entered: g for minerals, kg for everything else (the ration always stores kg)
     function amountUnit(feed) {
       if (feed.isMineral) {
         return { unit: 'g', label: 'g/dag', step: 10, max: 300, toDisplay: kg => Math.round(kg * 1000), fromDisplay: v => v / 1000, round: v => Math.round(v) };
       }
-      if (appStore.unit === 'dl' && kgPerDlOf(feed)) {
-        const k = kgPerDlOf(feed);
-        return { unit: 'dl', label: 'dl/dag', step: 0.5, max: Math.ceil(4 / k / 5) * 5, toDisplay: kg => Number((kg / k).toFixed(1)), fromDisplay: v => v * k, round: v => Number(v.toFixed(1)) };
-      }
       return { unit: 'kg', label: 'kg/dag', step: 0.1, max: 4.0, toDisplay: kg => Number(kg.toFixed(2)), fromDisplay: v => v, round: v => Number(v.toFixed(2)) };
     }
 
-    // Text like "2,0 kg" or "11 dl (0,70 kg)" for summaries and suggestions
-    function fmtAmount(feed, kg) {
-      const u = amountUnit(feed);
-      if (u.unit === 'g') return `${Math.round(kg * 1000)} g`;
-      if (u.unit === 'dl') return `${u.toDisplay(kg)} dl (${kg.toFixed(2)} kg)`;
-      return `${kg.toFixed(2)} kg`;
+    // Approximate volume in dl for a kg amount, e.g. "≈ 4,5 dl" (empty when the weight per dl is unknown)
+    function dlApprox(feed, kg) {
+      const k = kgPerDlOf(feed);
+      if (feed.isMineral || !k || !(kg > 0)) return '';
+      const dl = kg / k;
+      const v = dl >= 10 ? Math.round(dl) : Math.round(dl * 2) / 2;
+      return `≈ ${String(v).replace('.', ',')} dl`;
     }
 
+    // Text like "2,00 kg (≈ 31 dl)" for summaries and suggestions
+    function fmtAmount(feed, kg) {
+      if (feed.isMineral) return `${Math.round(kg * 1000)} g`;
+      const dl = dlApprox(feed, kg);
+      return `${kg.toFixed(2)} kg${dl ? ` (${dl})` : ''}`;
+    }
+
+    // Small chips next to the feed name: number of pieces and approximate dl
     function getPieceText(feed, amountKg) {
-      if (!feed.pieceWeightKg || amountKg <= 0) return '';
-      const count = Math.round(amountKg / feed.pieceWeightKg);
-      return `<span class="piece-hint">≈ ${count} ${feed.pieceName}</span>`;
+      let html = '';
+      if (feed.pieceWeightKg && amountKg > 0) {
+        const count = Math.round(amountKg / feed.pieceWeightKg);
+        html += `<span class="piece-hint">≈ ${count} ${feed.pieceName}</span>`;
+      }
+      const dl = dlApprox(feed, amountKg);
+      if (dl) html += `<span class="piece-hint">${dl}</span>`;
+      return html;
+    }
+
+    function dlSummaryText(feed) {
+      const grams = Math.round(kgPerDlOf(feed) * 1000);
+      if (!grams) return 'Ange vad 1 dl väger för att se ungefärliga dl';
+      const own = !!(appStore.dlOverrides[feed.id] || (appStore.customFeeds.includes(feed) && feed.kgPerDl));
+      return `Omräkning till dl: 1 dl väger ${grams} g (${own ? 'din uppgift' : 'ungefär'})`;
     }
 
     // Guideline limits for a feed scaled to the horse's weight, in kg per day (0 = no limit)
@@ -2934,18 +2943,19 @@
         const pieceHtml = getPieceText(feed, item.amountKg);
         const warnText = getFeedWarningText(feed, item.amountKg, h);
 
-        // In dl mode every kg/dl feed can have its weight per dl set by the user
+        // The weight per dl behind the "≈ dl" chip can be set by the user (e.g. from the bag)
         let dlRow = '';
-        if (appStore.unit === 'dl' && !feed.isMineral) {
+        if (!feed.isMineral) {
           const grams = Math.round(kgPerDlOf(feed) * 1000);
-          const own = !!(appStore.dlOverrides[feed.id] || (appStore.customFeeds.includes(feed) && feed.kgPerDl));
-          const note = !grams ? 'Fyll i för att visa i dl' : own ? 'egen uppgift' : 'ungefär';
           dlRow = `
-          <div class="dl-weight-row">
-            <label for="dlw-${idx}">1 dl väger</label>
-            <input type="number" id="dlw-${idx}" class="dl-weight-input" data-idx="${idx}" min="1" max="150" step="1" value="${grams || ''}" placeholder="gram">
-            <span>g (${note})</span>
-          </div>`;
+          <details class="feed-guide dl-details">
+            <summary>${escapeHtml(dlSummaryText(feed))}</summary>
+            <div class="guide-edit-row">
+              <span>1 dl väger</span>
+              <input type="number" id="dlw-${idx}" class="dl-weight-input" data-idx="${idx}" min="1" max="150" step="1" value="${grams || ''}" placeholder="gram" aria-label="Gram per dl">
+              <span>g</span>
+            </div>
+          </details>`;
         }
 
         // Guideline from the bag: shown as a short summary, editable by tapping it
@@ -3034,15 +3044,18 @@
         }));
       });
 
-      // Changing the weight per dl keeps the kg amount and only changes how it is shown
+      // Changing the weight per dl only changes the "≈ dl" chip; the kg amount stays the same
       list.querySelectorAll('.dl-weight-input').forEach(inp => {
         inp.addEventListener('change', e => {
           const idx = parseInt(e.target.dataset.idx, 10);
           const feed = allFeeds.find(f => f.id === h.ration[idx].feedId);
           const grams = parseFloat(e.target.value);
           setDlWeight(feed, Number.isFinite(grams) ? Math.min(150, grams) : 0);
-          lastSwapSnapshot = null;
-          renderRationList();
+          const card = e.target.closest('.feed-item');
+          e.target.value = Math.round(kgPerDlOf(feed) * 1000) || '';
+          card.querySelector('.dl-details summary').textContent = dlSummaryText(feed);
+          document.getElementById(`piece-${idx}`).innerHTML = getPieceText(feed, h.ration[idx].amountKg);
+          suggestion = null;
           updateAll();
         });
       });
@@ -3339,6 +3352,8 @@
         lines.push(`SmRp: ${document.getElementById('tot-smrp').textContent}/${document.getElementById('req-smrp').textContent} g (${document.getElementById('pct-smrp').textContent})`);
         lines.push(`Kvot SmRp/MJ: ${document.getElementById('val-smrp-mj').textContent} | Kvot Ca/P: ${document.getElementById('val-ca-p').textContent}`);
         lines.push(`Kostnad: ca ${document.getElementById('dailyCost').textContent} kr/dag`);
+        const mashNote = document.getElementById('mashNote');
+        if (!mashNote.classList.contains('hidden')) lines.push(mashNote.innerText.replace(/\s+/g, ' ').trim());
 
         const ta = document.createElement('textarea');
         ta.value = lines.join('\n');
@@ -3409,19 +3424,6 @@
         else if (action === 'undo') undoSuggestion();
         else if (action === 'close') hideSuggestBox();
       });
-
-      // Unit for feed amounts (kg or dl); amounts are always stored in kg
-      const applyUnit = () => {
-        setActiveBtn('unitGroup', 'unit', appStore.unit);
-        document.getElementById('unitHint').classList.toggle('hidden', appStore.unit !== 'dl');
-      };
-      setupOptionGroup('unitGroup', btn => {
-        appStore.unit = btn.dataset.unit === 'dl' ? 'dl' : 'kg';
-        lastSwapSnapshot = null;
-        applyUnit();
-        renderRationList();
-      });
-      applyUnit();
 
       // Forage price (kr/kg)
       const fPriceInput = document.getElementById('foragePriceInput');
