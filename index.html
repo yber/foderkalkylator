@@ -1162,6 +1162,17 @@
     .custom-feed-row-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
     .custom-feed-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
+    .unit-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .unit-row .btn-group { flex: 0 0 auto; }
+    .unit-row .opt-btn { min-width: 56px; }
+    .unit-hint { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 10px; }
+
     .forage-price-row {
       display: flex;
       align-items: center;
@@ -1653,6 +1664,10 @@
               <label class="field-label">Socker + stärkelse (% av fodret)</label>
               <input type="number" class="input-field" id="newFeedNsc" value="10" step="0.5" min="0" max="100">
             </div>
+            <div>
+              <label class="field-label">Vikt per dl (gram, valfritt)</label>
+              <input type="number" class="input-field" id="newFeedGDl" value="" placeholder="t.ex. 60" step="1" min="0" max="150">
+            </div>
           </div>
           <p style="font-size: 0.74rem; color: var(--amber-text); margin-bottom: 12px;">
             Saknar du socker/stärkelse på förpackningen? Låt 10 stå kvar som försiktigt värde. Det är viktigast vid fång/EMS.
@@ -1685,6 +1700,16 @@
           <button type="button" class="chip-btn" data-quick="morot">+ Morötter</button>
           <button type="button" class="chip-btn" data-quick="apple">+ Äpplen</button>
         </div>
+
+        <!-- Unit for feed amounts -->
+        <div class="unit-row">
+          <span class="chip-label">Visa mängd i:</span>
+          <div class="btn-group" id="unitGroup">
+            <button type="button" class="opt-btn active" data-unit="kg">kg</button>
+            <button type="button" class="opt-btn" data-unit="dl">dl</button>
+          </div>
+        </div>
+        <p class="unit-hint hidden" id="unitHint">dl är ungefärliga (pellets väger olika mellan märken). Väg gärna upp en dl av ditt eget foder. Mineralfoder anges alltid i gram.</p>
 
         <!-- Active Feed Items List -->
         <div id="feedList" class="feed-list"></div>
@@ -1760,6 +1785,16 @@
       { id: 'fosforbalans', name: 'Fosforbalans (Mononatriumfosfat)', cat: 'Ren mineral', ts: 0.98, mj: 0.0, smrp: 0, ca: 0.0, p: 240.0, mg: 0.0, nsc: 0, price: 32.0, isMineral: true, def: 0.03 }
     ];
 
+    // Approximate bulk weight in kg per dl, so amounts can be shown in dl. These are rough
+    // typical values (varies by brand and batch); feeds without an entry are always shown in kg.
+    const KG_PER_DL = {
+      'krafft-groov-125': 0.065, 'krafft-groov-90': 0.065, 'krafft-sport': 0.060,
+      'hippo-lowcarb': 0.060, 'granngarden-pellets': 0.065, 'granngarden-graspellets': 0.060,
+      'lusern-pellets': 0.065, 'lusern-hack': 0.020, 'betfor': 0.040, 'speedi-beet': 0.035,
+      'havre': 0.050, 'potatisprotein': 0.065, 'linfrokaka': 0.060, 'rapsolja': 0.092
+    };
+    BASE_FEEDS.forEach(f => { if (KG_PER_DL[f.id]) f.kgPerDl = KG_PER_DL[f.id]; });
+
     // Feeds that are soaked and can stand in for part of the hay when a horse has trouble chewing
     const SOFT_FIBER_IDS = ['lusern-pellets', 'granngarden-graspellets', 'speedi-beet', 'betfor'];
 
@@ -1812,7 +1847,8 @@
     let appStore = {
       activeHorseId: null,
       horses: [],
-      customFeeds: []
+      customFeeds: [],
+      unit: 'kg' // how feed amounts are shown: 'kg' | 'dl'
     };
 
     let lastSwapSnapshot = null;
@@ -1825,6 +1861,7 @@
           if (parsed && Array.isArray(parsed.horses) && parsed.horses.length > 0) {
             appStore = parsed;
             if (!appStore.customFeeds) appStore.customFeeds = [];
+            if (appStore.unit !== 'dl') appStore.unit = 'kg';
             if (!appStore.horses.find(h => h.id === appStore.activeHorseId)) {
               appStore.activeHorseId = appStore.horses[0].id;
             }
@@ -1834,7 +1871,7 @@
       } catch (e) { /* fallback to default */ }
 
       const first = createDefaultHorse('Min Häst');
-      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [] };
+      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [], unit: 'kg' };
       saveStore();
     }
 
@@ -2222,7 +2259,7 @@
         banner.classList.remove('hidden');
         applyBtn.classList.remove('hidden');
         undoBtn.classList.add('hidden');
-        textEl.innerHTML = `💡 <strong>Spara ca ${monthlySave} kr/mån:</strong> Byt ut <strong>${curKg.toFixed(2)} kg ${sourceFeed.name}</strong> mot <strong>${newKg.toFixed(2)} kg ${targetFeed.name}</strong> (samma energi, protein och mineraler håller sig inom behovet).`;
+        textEl.innerHTML = `💡 <strong>Spara ca ${monthlySave} kr/mån:</strong> Byt ut <strong>${fmtAmount(sourceFeed, curKg)} ${escapeHtml(sourceFeed.name)}</strong> mot <strong>${fmtAmount(targetFeed, newKg)} ${escapeHtml(targetFeed.name)}</strong> (samma energi, protein och mineraler håller sig inom behovet).`;
         applyBtn.onclick = () => {
           lastSwapSnapshot = JSON.parse(JSON.stringify(h.ration));
           if (existing !== -1 && existing !== idx) {
@@ -2280,6 +2317,27 @@
       return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    // How a feed's amount is entered and shown: g for minerals, dl when the user picked dl and the
+    // feed has a known weight per dl, otherwise kg. The ration itself always stores kg.
+    function amountUnit(feed) {
+      if (feed.isMineral) {
+        return { unit: 'g', label: 'g/dag', step: 10, max: 300, toDisplay: kg => Math.round(kg * 1000), fromDisplay: v => v / 1000, round: v => Math.round(v) };
+      }
+      if (appStore.unit === 'dl' && feed.kgPerDl) {
+        const k = feed.kgPerDl;
+        return { unit: 'dl', label: 'dl/dag', step: 0.5, max: Math.ceil(4 / k / 5) * 5, toDisplay: kg => Number((kg / k).toFixed(1)), fromDisplay: v => v * k, round: v => Number(v.toFixed(1)) };
+      }
+      return { unit: 'kg', label: 'kg/dag', step: 0.1, max: 4.0, toDisplay: kg => Number(kg.toFixed(2)), fromDisplay: v => v, round: v => Number(v.toFixed(2)) };
+    }
+
+    // Text like "2,0 kg" or "11 dl (0,70 kg)" for summaries and suggestions
+    function fmtAmount(feed, kg) {
+      const u = amountUnit(feed);
+      if (u.unit === 'g') return `${Math.round(kg * 1000)} g`;
+      if (u.unit === 'dl') return `${u.toDisplay(kg)} dl (${kg.toFixed(2)} kg)`;
+      return `${kg.toFixed(2)} kg`;
+    }
+
     function getPieceText(feed, amountKg) {
       if (!feed.pieceWeightKg || amountKg <= 0) return '';
       const count = Math.round(amountKg / feed.pieceWeightKg);
@@ -2314,11 +2372,11 @@
         const feed = allFeeds.find(f => f.id === item.feedId);
         if (!feed) return;
 
-        const isMin = feed.isMineral;
-        const maxVal = isMin ? 300 : 4.0;
-        const stepVal = isMin ? 10 : 0.1;
-        const displayVal = isMin ? Math.round(item.amountKg * 1000) : Number(item.amountKg.toFixed(2));
-        const unitText = isMin ? 'g/dag' : 'kg/dag';
+        const u = amountUnit(feed);
+        const maxVal = u.max;
+        const stepVal = u.step;
+        const displayVal = u.toDisplay(item.amountKg);
+        const unitText = u.label;
         const pieceHtml = getPieceText(feed, item.amountKg);
         const warnText = getFeedWarningText(feed, item.amountKg, h);
 
@@ -2378,9 +2436,8 @@
           lastSwapSnapshot = null;
           const idx = parseInt(e.currentTarget.dataset.idx, 10);
           const feed = allFeeds.find(f => f.id === h.ration[idx].feedId);
-          const curDisplay = feed.isMineral ? Math.round(h.ration[idx].amountKg * 1000) : h.ration[idx].amountKg;
-          const step = feed.isMineral ? 10 : 0.1;
-          syncFeedAmount(idx, Math.max(0, Number((curDisplay - step).toFixed(2))), true);
+          const u = amountUnit(feed);
+          syncFeedAmount(idx, Math.max(0, Number((u.toDisplay(h.ration[idx].amountKg) - u.step).toFixed(2))), true);
         });
       });
 
@@ -2389,9 +2446,8 @@
           lastSwapSnapshot = null;
           const idx = parseInt(e.currentTarget.dataset.idx, 10);
           const feed = allFeeds.find(f => f.id === h.ration[idx].feedId);
-          const curDisplay = feed.isMineral ? Math.round(h.ration[idx].amountKg * 1000) : h.ration[idx].amountKg;
-          const step = feed.isMineral ? 10 : 0.1;
-          syncFeedAmount(idx, Number((curDisplay + step).toFixed(2)), true);
+          const u = amountUnit(feed);
+          syncFeedAmount(idx, Number((u.toDisplay(h.ration[idx].amountKg) + u.step).toFixed(2)), true);
         });
       });
 
@@ -2410,14 +2466,15 @@
       const h = getActiveHorse();
       const feed = getAllFeeds().find(f => f.id === h.ration[idx].feedId);
       if (!feed) return;
+      const u = amountUnit(feed);
       const safeVal = Math.max(0, displayVal);
-      h.ration[idx].amountKg = feed.isMineral ? safeVal / 1000 : safeVal;
+      h.ration[idx].amountKg = u.fromDisplay(safeVal);
 
       const card = document.getElementById('feedList').children[idx];
       if (card) {
         card.querySelector('.feed-range').value = safeVal;
         if (updateNumField) {
-          card.querySelector('.feed-num').value = feed.isMineral ? Math.round(safeVal) : Number(safeVal.toFixed(2));
+          card.querySelector('.feed-num').value = u.round(safeVal);
         }
         const kg = h.ration[idx].amountKg;
         document.getElementById(`piece-${idx}`).innerHTML = getPieceText(feed, kg);
@@ -2642,8 +2699,7 @@
         h.ration.forEach(r => {
           const f = allFeeds.find(x => x.id === r.feedId);
           if (f) {
-            const amt = f.isMineral ? `${Math.round(r.amountKg * 1000)} g` : `${r.amountKg.toFixed(2)} kg`;
-            lines.push(`• ${f.name}: ${amt}/dag`);
+            lines.push(`• ${f.name}: ${fmtAmount(f, r.amountKg)}/dag`);
           }
         });
         lines.push(`----------------------------------------`);
@@ -2712,6 +2768,19 @@
       fInput.addEventListener('input', e => setForage(parseFloat(e.target.value)));
       document.getElementById('forageMinusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg - 0.5));
       document.getElementById('foragePlusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg + 0.5));
+
+      // Unit for feed amounts (kg or dl); amounts are always stored in kg
+      const applyUnit = () => {
+        setActiveBtn('unitGroup', 'unit', appStore.unit);
+        document.getElementById('unitHint').classList.toggle('hidden', appStore.unit !== 'dl');
+      };
+      setupOptionGroup('unitGroup', btn => {
+        appStore.unit = btn.dataset.unit === 'dl' ? 'dl' : 'kg';
+        lastSwapSnapshot = null;
+        applyUnit();
+        renderRationList();
+      });
+      applyUnit();
 
       // Forage price (kr/kg)
       const fPriceInput = document.getElementById('foragePriceInput');
@@ -2784,7 +2853,7 @@
       const customForm = document.getElementById('customFeedForm');
       const saveBtn = document.getElementById('saveCustomFeedBtn');
       const cancelEditBtn = document.getElementById('cancelEditFeedBtn');
-      const FORM_DEFAULTS = { Name: '', Mj: 10, Smrp: 100, Ca: 8, P: 4, Mg: 2.5, Price: 15, Ts: 88, Nsc: 10 };
+      const FORM_DEFAULTS = { Name: '', Mj: 10, Smrp: 100, Ca: 8, P: 4, Mg: 2.5, Price: 15, Ts: 88, Nsc: 10, GDl: '' };
       let editingFeedId = null;
 
       const setField = (key, val) => { document.getElementById('newFeed' + key).value = val; };
@@ -2830,6 +2899,7 @@
             setField('Price', f.price);
             setField('Ts', Math.round((f.ts ?? 0.9) * 1000) / 10);
             setField('Nsc', f.nsc ?? 10);
+            setField('GDl', f.kgPerDl ? Math.round(f.kgPerDl * 1000) : '');
             document.getElementById('newFeedIsMineral').value = f.isMineral ? 'true' : 'false';
             saveBtn.textContent = 'Spara ändringar';
             cancelEditBtn.classList.remove('hidden');
@@ -2893,6 +2963,8 @@
           isMineral: isMineral,
           def: isMineral ? 0.05 : 0.5
         };
+        const gPerDl = readNum('GDl', 0);
+        if (gPerDl > 0 && !isMineral) feed.kgPerDl = gPerDl / 1000;
 
         if (existing) {
           appStore.customFeeds[appStore.customFeeds.indexOf(existing)] = feed;
