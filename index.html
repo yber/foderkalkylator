@@ -1173,6 +1173,37 @@
     .unit-row .opt-btn { min-width: 56px; }
     .unit-hint { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 10px; }
 
+    .feed-guide {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .suggest-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .suggest-box {
+      margin-bottom: 14px;
+      padding: 12px;
+      border: 1px solid var(--blue-border);
+      border-radius: var(--radius-md);
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      font-size: 0.82rem;
+    }
+
+    .suggest-box h4 { font-size: 0.88rem; margin-bottom: 6px; }
+    .suggest-box ul { list-style: none; margin: 6px 0 10px; }
+    .suggest-box li { padding: 3px 0; }
+    .suggest-box .suggest-note { margin: 6px 0; font-size: 0.78rem; }
+    .suggest-box .suggest-warn { color: var(--amber-text); }
+    .suggest-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
     .dl-weight-row {
       display: flex;
       align-items: center;
@@ -1692,6 +1723,10 @@
               <label class="field-label">Vikt per dl (gram, valfritt)</label>
               <input type="number" class="input-field" id="newFeedGDl" value="" placeholder="t.ex. 60" step="1" min="0" max="150">
             </div>
+            <div>
+              <label class="field-label">Max kg per 100 kg kroppsvikt/dag (valfritt)</label>
+              <input type="number" class="input-field" id="newFeedMaxKg" value="" placeholder="t.ex. 0,5" step="0.05" min="0" max="5">
+            </div>
           </div>
           <p style="font-size: 0.74rem; color: var(--amber-text); margin-bottom: 12px;">
             Saknar du socker/stärkelse på förpackningen? Låt 10 stå kvar som försiktigt värde. Det är viktigast vid fång/EMS.
@@ -1724,6 +1759,13 @@
           <button type="button" class="chip-btn" data-quick="morot">+ Morötter</button>
           <button type="button" class="chip-btn" data-quick="apple">+ Äpplen</button>
         </div>
+
+        <!-- Suggest a ration (hay + chosen feeds) -->
+        <div class="suggest-row">
+          <button type="button" class="btn-primary" id="suggestBtn">🧮 Föreslå giva</button>
+          <span class="chip-label">räknar ut hö + dina valda foder</span>
+        </div>
+        <div id="suggestBox" class="suggest-box hidden" role="status"></div>
 
         <!-- Unit for feed amounts -->
         <div class="unit-row">
@@ -1818,6 +1860,15 @@
       'havre': 0.050, 'potatisprotein': 0.065, 'linfrokaka': 0.060, 'rapsolja': 0.092
     };
     BASE_FEEDS.forEach(f => { if (KG_PER_DL[f.id]) f.kgPerDl = KG_PER_DL[f.id]; });
+
+    // Guideline per feed in kg per 100 kg body weight and day. Only feeds where there is a
+    // known recommendation are listed; other feeds have no guideline (add one to your own feeds).
+    const FEED_GUIDE = {
+      'granngarden-graspellets': { min: 0.2, max: 0.5, src: 'Granngårdens rekommendation' },
+      'havre': { max: 0.5, src: 'generellt riktvärde: högst ca 1 g stärkelse per kg kroppsvikt per mål, fördelat på minst 2 mål' },
+      'rapsolja': { max: 0.09, src: 'generellt riktvärde: ca 1 dl per 100 kg' }
+    };
+    BASE_FEEDS.forEach(f => { if (FEED_GUIDE[f.id]) f.guide = FEED_GUIDE[f.id]; });
 
     // Feeds that are soaked and can stand in for part of the hay when a horse has trouble chewing
     const SOFT_FIBER_IDS = ['lusern-pellets', 'granngarden-graspellets', 'speedi-beet', 'betfor'];
@@ -2305,6 +2356,266 @@
       banner.classList.add('hidden');
     }
 
+    // =========================================================
+    // 5b. SUGGEST A RATION (hay + the feeds the user has chosen)
+    // =========================================================
+    // Totals for a hay amount plus a list of {feed, kg}
+    function evalRation(h, hayKg, items) {
+      const f = getForagePerKg(h);
+      const t = {
+        mj: hayKg * f.mj, smrp: hayKg * f.smrp, ca: hayKg * f.ca, p: hayKg * f.p, mg: hayKg * f.mg,
+        ts: hayKg * f.tsFactor, hayTs: hayKg * f.tsFactor, soft: 0,
+        nscG: hayKg * 1000 * (f.nscPctAsFed / 100),
+        cost: hayKg * (h.foragePrice ?? DEFAULT_FORAGE_PRICE)
+      };
+      items.forEach(({ feed, kg }) => {
+        const ts = feed.ts ?? 0.88;
+        t.mj += kg * feed.mj; t.smrp += kg * feed.smrp; t.ca += kg * feed.ca; t.p += kg * feed.p; t.mg += kg * feed.mg;
+        t.ts += kg * ts;
+        t.nscG += kg * 1000 * ((feed.nsc ?? 10) / 100);
+        t.cost += kg * (feed.price ?? 15);
+        if (SOFT_FIBER_IDS.includes(feed.id)) t.soft += kg * ts;
+      });
+      t.rough = t.hayTs + (h.flags.teeth ? t.soft : 0);
+      t.nscPct = t.ts > 0 ? (t.nscG / (t.ts * 1000)) * 100 : 0;
+      t.caP = t.p > 0 ? t.ca / t.p : 0;
+      return t;
+    }
+
+    // Lower is better: shortfalls are punished hard, overshoot lightly, then cost a little
+    function rationPenalty(h, req, t) {
+      // [key, weight, overshoot weight]
+      const NUTR = [['mj', 4, 3], ['smrp', 3, 1], ['ca', 1.5, 0.3], ['p', 1.5, 0.3], ['mg', 1, 0.3]];
+      let pen = 0;
+      NUTR.forEach(([key, w, wOver]) => {
+        const r = req[key] > 0 ? t[key] / req[key] : 1;
+        const under = Math.max(0, 1 - r);
+        const over = Math.max(0, r - 1.1);
+        pen += w * (10 * under * under + wOver * over * over);
+      });
+      const caPDist = t.caP < 1.2 ? 1.2 - t.caP : t.caP > 2.0 ? t.caP - 2.0 : 0;
+      pen += 20 * caPDist * caPDist;
+      const roughShort = Math.max(0, (req.minTsTotal - t.rough) / req.minTsTotal);
+      pen += 30 * roughShort * roughShort;
+      if (h.flags.laminitis) {
+        const excess = Math.max(0, t.nscPct - 10);
+        pen += 2 * excess * excess;
+      }
+      return pen + 0.0005 * t.cost;
+    }
+
+    // Bounded coordinate search with single and paired moves; small problem, so this is quick
+    function minimizeBounded(fn, lo, hi, start) {
+      let x = start.map((v, i) => Math.min(hi[i], Math.max(lo[i], v)));
+      let best = fn(x);
+      let step = x.map((_, i) => (hi[i] - lo[i]) / 4);
+      const clamp = (v, i) => Math.min(hi[i], Math.max(lo[i], v));
+      for (let it = 0; it < 300; it++) {
+        let improved = false;
+        for (let i = 0; i < x.length; i++) {
+          for (const di of [1, -1]) {
+            const nx = x.slice();
+            nx[i] = clamp(x[i] + di * step[i], i);
+            if (nx[i] !== x[i]) {
+              const v = fn(nx);
+              if (v < best - 1e-12) { x = nx; best = v; improved = true; }
+            }
+            for (let j = i + 1; j < x.length; j++) {
+              for (const dj of [1, -1]) {
+                const n2 = x.slice();
+                n2[i] = clamp(x[i] + di * step[i], i);
+                n2[j] = clamp(x[j] + dj * step[j], j);
+                if (n2[i] === x[i] && n2[j] === x[j]) continue;
+                const v2 = fn(n2);
+                if (v2 < best - 1e-12) { x = n2; best = v2; improved = true; }
+              }
+            }
+          }
+        }
+        if (!improved) {
+          step = step.map(s => s * 0.5);
+          if (Math.max(...step) < 0.002) break;
+        }
+      }
+      return { x, val: best };
+    }
+
+    function computeSuggestion(h, allFeeds) {
+      const req = getRequirements(h);
+      const items = [];
+      h.ration.forEach((r, idx) => {
+        const feed = allFeeds.find(f => f.id === r.feedId);
+        if (feed) items.push({ idx, feed, kg: r.amountKg });
+      });
+
+      // Mineral feeds are never reduced: they also supply vitamins and trace elements the app doesn't count
+      const lo = items.map(({ feed, kg }) => feed.isMineral ? kg : 0);
+      const hi = items.map(({ feed, kg }) => {
+        let m = feed.isMineral ? Math.max(0.3, kg) : 4.0;
+        if (feed.id === 'apple') m = Math.min(m, 1.5);
+        if (h.flags.laminitis && (feed.id === 'morot' || feed.id === 'apple')) m = 0;
+        const gMax = guideKg(feed, h).max;
+        if (gMax > 0) m = Math.min(m, gMax);
+        return m;
+      });
+      // Index 0 is the hay. A horse eats at most about 2.5 kg dry matter per 100 kg body weight.
+      const tsFactor = getForagePerKg(h).tsFactor || 0.84;
+      const hayMax = Math.min(20, Math.floor((2.5 * h.weight / 100 / tsFactor) * 2) / 2);
+      lo.unshift(0); hi.unshift(Math.max(hayMax, h.forageKg));
+      const cur = [h.forageKg, ...items.map(i => i.kg)];
+
+      // Stay close to what the user chose: small cost for moving away from the current amounts
+      const objective = x => {
+        const t = evalRation(h, x[0], items.map((it, k) => ({ feed: it.feed, kg: x[k + 1] })));
+        const hayShift = (x[0] - cur[0]) / Math.max(cur[0], 1);
+        let move = 0.02 * hayShift * hayShift;
+        items.forEach((it, k) => {
+          const d = (x[k + 1] - cur[k + 1]) / Math.max(cur[k + 1], 0.3);
+          move += 0.15 * d * d;
+        });
+        return rationPenalty(h, req, t) + move;
+      };
+
+      // Try from the current amounts and from a spread-out start, keep the better result
+      const starts = [cur, [cur[0], ...hi.slice(1).map(v => v * 0.3)]];
+      let sol = null;
+      starts.forEach(s => {
+        const r = minimizeBounded(objective, lo, hi, s);
+        if (!sol || r.val < sol.val) sol = r;
+      });
+
+      // Round to amounts that are easy to measure out
+      const x = sol.x.slice();
+      x[0] = Math.round(x[0] * 2) / 2;
+      items.forEach((it, k) => {
+        let v = x[k + 1];
+        const kPerDl = amountUnit(it.feed).unit === 'dl' ? kgPerDlOf(it.feed) : 0;
+        if (it.feed.isMineral) v = Math.round(v * 100) / 100;
+        else if (kPerDl) v = Math.round(v / kPerDl * 2) / 2 * kPerDl;
+        else v = Math.round(v * 20) / 20;
+        x[k + 1] = Math.min(hi[k + 1], Math.max(0, v));
+      });
+      x[0] = Math.min(hi[0], Math.max(0, x[0]));
+
+      // Rounding must not push the hay below the minimum amount of roughage
+      const roughOf = () => evalRation(h, x[0], items.map((it, k) => ({ feed: it.feed, kg: x[k + 1] }))).rough;
+      while (roughOf() < req.minTsTotal && x[0] + 0.5 <= hi[0]) x[0] += 0.5;
+
+      const before = evalRation(h, cur[0], items.map(it => ({ feed: it.feed, kg: it.kg })));
+      const after = evalRation(h, x[0], items.map((it, k) => ({ feed: it.feed, kg: x[k + 1] })));
+      return { req, items, hay: x[0], amounts: x.slice(1), before, after, curHay: cur[0] };
+    }
+
+    function rationSignature(h) {
+      return JSON.stringify([h.weight, h.stage, h.workAdd, h.typeAdd, h.flags, h.forageKg, h.foragePrice, h.forageTab, h.est, h.custom, h.ration, appStore.unit]);
+    }
+
+    let suggestion = null;
+    let suggestUndo = null;
+
+    function hideSuggestBox() {
+      document.getElementById('suggestBox').classList.add('hidden');
+    }
+
+    function showSuggestion() {
+      const h = getActiveHorse();
+      const allFeeds = getAllFeeds();
+      const box = document.getElementById('suggestBox');
+      const res = computeSuggestion(h, allFeeds);
+      suggestion = { sig: rationSignature(h), res };
+      const { req, items, hay, amounts, before, after, curHay } = res;
+
+      const pct = (t, k) => Math.round(req[k] > 0 ? (t[k] / req[k]) * 100 : 0);
+      const lines = [];
+      const hayChanged = Math.abs(hay - curHay) > 0.01;
+      lines.push(`<li><strong>Grovfoder:</strong> ${hayChanged ? `${curHay.toFixed(1).replace('.', ',')} → <strong>${hay.toFixed(1).replace('.', ',')} kg/dag</strong>` : `${hay.toFixed(1).replace('.', ',')} kg/dag (oförändrat)`}</li>`);
+      items.forEach((it, k) => {
+        const changed = Math.abs(amounts[k] - it.kg) > 0.004;
+        lines.push(`<li><strong>${escapeHtml(it.feed.name)}:</strong> ${changed ? `${fmtAmount(it.feed, it.kg)} → <strong>${fmtAmount(it.feed, amounts[k])}</strong>` : `${fmtAmount(it.feed, amounts[k])} (oförändrat)`}</li>`);
+      });
+
+      const notes = [];
+      const HINTS = {
+        mj: ['Energi', 'rapsolja, havre eller Betfor'],
+        smrp: ['Protein', 'Lusernpellets eller Potatisprotein'],
+        ca: ['Kalcium', 'Foderkalk eller ett mineralfoder'],
+        p: ['Fosfor', 'ett mineralfoder med fosfor'],
+        mg: ['Magnesium', 'ett mineralfoder med magnesium']
+      };
+      Object.entries(HINTS).forEach(([k, [name, tip]]) => {
+        if (pct(after, k) < 95) notes.push(`${name} når bara ${pct(after, k)} % av behovet med de foder du valt. Lägg till till exempel ${tip}.`);
+      });
+      if (after.caP < 1.2) notes.push(`Ca/P-kvoten blir ${after.caP.toFixed(2).replace('.', ',')} (för låg). Lägg till kalciumrikt foder, till exempel Foderkalk.`);
+      else if (after.caP > 2.0) notes.push(`Ca/P-kvoten blir ${after.caP.toFixed(2).replace('.', ',')} (hög). Ett fosforrikare tillskott kan behövas.`);
+      if (after.rough < req.minTsTotal - 0.01) notes.push('Grovfodret blir under minimum för maghälsan. Det går inte att åtgärda med valda foder.');
+      if (h.flags.laminitis && after.nscPct > 10) notes.push(`Sockerhalten blir ${after.nscPct.toFixed(1).replace('.', ',')} % av TS (över 10 %). Byt mot foder med lägre socker/stärkelse.`);
+      if (pct(after, 'mj') > 120) notes.push(`Energin hamnar på ${pct(after, 'mj')} % av behovet. Ett proteinfoder, till exempel Lusernpellets eller Potatisprotein, ger protein utan lika mycket energi.`);
+      const infos = [];
+      if (h.flags.laminitis && items.some(it => it.feed.id === 'morot' || it.feed.id === 'apple')) infos.push('Morötter och äpplen sätts till 0 vid fång/EMS på grund av sockerinnehållet.');
+      if (items.some(it => it.feed.isMineral)) infos.push('Mineralfoder minskas aldrig i förslaget, eftersom det också ger vitaminer och spårämnen som appen inte räknar.');
+      if (!h.ration.length) notes.push('Du har inte valt några kraftfoder eller tillskott, så förslaget gäller bara hö.');
+
+      box.innerHTML = `
+        <h4>Förslag på giva</h4>
+        <ul>${lines.join('')}</ul>
+        <div class="suggest-note">
+          Energi ${pct(before, 'mj')}% → <strong>${pct(after, 'mj')}%</strong> •
+          Protein ${pct(before, 'smrp')}% → <strong>${pct(after, 'smrp')}%</strong> •
+          Ca ${pct(before, 'ca')}% → <strong>${pct(after, 'ca')}%</strong> •
+          P ${pct(before, 'p')}% → <strong>${pct(after, 'p')}%</strong> •
+          Ca/P <strong>${after.caP.toFixed(2).replace('.', ',')}</strong> •
+          Kostnad ${Math.round(before.cost)} → <strong>${Math.round(after.cost)} kr/dag</strong>
+        </div>
+        ${notes.map(n => `<div class="suggest-note suggest-warn">⚠️ ${escapeHtml(n)}</div>`).join('')}
+        ${infos.map(n => `<div class="suggest-note">ℹ️ ${escapeHtml(n)}</div>`).join('')}
+        <div class="suggest-note">Förslaget är ett beräkningsstöd baserat på dina foder och schablonvärden. Justera efter hästens hull, hälsa och foderanalys.</div>
+        <div class="suggest-actions">
+          <button type="button" class="btn-primary" data-suggest="apply">Använd förslaget</button>
+          <button type="button" class="btn-secondary" data-suggest="close">Stäng</button>
+        </div>`;
+      box.classList.remove('hidden');
+    }
+
+    function applySuggestion() {
+      const h = getActiveHorse();
+      const box = document.getElementById('suggestBox');
+      // If anything changed since the proposal was shown, recalculate instead of applying a stale one
+      if (!suggestion || suggestion.sig !== rationSignature(h)) {
+        showSuggestion();
+        showToast('Underlaget ändrades – nytt förslag framtaget');
+        return;
+      }
+      const { items, hay, amounts } = suggestion.res;
+      suggestUndo = { horseId: h.id, forageKg: h.forageKg, ration: JSON.parse(JSON.stringify(h.ration)) };
+      lastSwapSnapshot = null;
+      h.forageKg = hay;
+      items.forEach((it, k) => { h.ration[it.idx].amountKg = Number(amounts[k].toFixed(3)); });
+      suggestion = null;
+      syncControlsFromHorse();
+      box.innerHTML = `
+        <h4>✅ Förslaget är använt</h4>
+        <div class="suggest-actions">
+          <button type="button" class="btn-secondary" data-suggest="undo">↺ Ångra</button>
+          <button type="button" class="btn-secondary" data-suggest="close">Stäng</button>
+        </div>`;
+    }
+
+    function undoSuggestion() {
+      const h = getActiveHorse();
+      if (!suggestUndo || suggestUndo.horseId !== h.id) {
+        suggestUndo = null;
+        hideSuggestBox();
+        return;
+      }
+      h.forageKg = suggestUndo.forageKg;
+      h.ration = suggestUndo.ration;
+      suggestUndo = null;
+      lastSwapSnapshot = null;
+      syncControlsFromHorse();
+      hideSuggestBox();
+      showToast('Återställde din tidigare giva');
+    }
+
     function renderBar(key, fVal, cVal, reqVal, dec) {
       const tot = fVal + cVal;
       const pct = reqVal > 0 ? Math.round((tot / reqVal) * 100) : 0;
@@ -2386,6 +2697,23 @@
       return `<span class="piece-hint">≈ ${count} ${feed.pieceName}</span>`;
     }
 
+    // Guideline limits for a feed scaled to the horse's weight, in kg per day (0 = no limit)
+    function guideKg(feed, h) {
+      const g = feed.guide;
+      if (!g || feed.isMineral) return { min: 0, max: 0 };
+      return { min: (g.min || 0) * h.weight / 100, max: (g.max || 0) * h.weight / 100 };
+    }
+
+    function guideText(feed, h) {
+      const g = feed.guide;
+      if (!g || feed.isMineral) return '';
+      const k = guideKg(feed, h);
+      const fmt = v => v.toFixed(v < 1 ? 2 : 1).replace('.', ',');
+      const per100 = g.min ? `${String(g.min).replace('.', ',')}–${String(g.max).replace('.', ',')}` : `max ${String(g.max).replace('.', ',')}`;
+      const perHorse = g.min ? `${fmt(k.min)}–${fmt(k.max)}` : `max ${fmt(k.max)}`;
+      return `Riktvärde: ${per100} kg per 100 kg kroppsvikt (${perHorse} kg/dag för ${h.weight} kg). Källa: ${g.src}.`;
+    }
+
     function getFeedWarningText(feed, amountKg, h) {
       if (h.flags.laminitis && (feed.nsc || 0) > 10) {
         return `⚠️ Hög socker/stärkelsehalt (${feed.nsc}%) – olämpligt vid Fång/EMS.`;
@@ -2395,6 +2723,10 @@
       }
       if (feed.id === 'apple' && amountKg > 1.5) {
         return `⚠️ Kolikrisk: Över 1,5 kg äpplen/dag kan ge jäsning och störningar i grovtarmen.`;
+      }
+      const maxKg = guideKg(feed, h).max;
+      if (maxKg > 0 && amountKg > maxKg + 0.001) {
+        return `⚠️ Över riktvärdet (högst ${maxKg.toFixed(2).replace('.', ',')} kg/dag för ${h.weight} kg kroppsvikt).`;
       }
       return '';
     }
@@ -2436,6 +2768,9 @@
           </div>`;
         }
 
+        const guideLine = guideText(feed, h);
+        const guideRow = guideLine ? `<div class="feed-guide">${escapeHtml(guideLine)}</div>` : '';
+
         const card = document.createElement('div');
         card.className = warnText ? 'feed-item risk-item' : 'feed-item';
         card.innerHTML = `
@@ -2466,6 +2801,7 @@
             </div>
           </div>
           <input type="range" class="amber-slider feed-range" data-idx="${idx}" min="0" max="${maxVal}" step="${stepVal}" value="${displayVal}">
+          ${guideRow}
           ${dlRow}
           <div id="warn-${idx}" class="feed-warn-note ${warnText ? '' : 'hidden'}">${warnText}</div>
         `;
@@ -2839,6 +3175,15 @@
       document.getElementById('forageMinusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg - 0.5));
       document.getElementById('foragePlusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg + 0.5));
 
+      // Suggest a ration
+      document.getElementById('suggestBtn').addEventListener('click', showSuggestion);
+      document.getElementById('suggestBox').addEventListener('click', e => {
+        const action = e.target.dataset && e.target.dataset.suggest;
+        if (action === 'apply') applySuggestion();
+        else if (action === 'undo') undoSuggestion();
+        else if (action === 'close') hideSuggestBox();
+      });
+
       // Unit for feed amounts (kg or dl); amounts are always stored in kg
       const applyUnit = () => {
         setActiveBtn('unitGroup', 'unit', appStore.unit);
@@ -2923,7 +3268,7 @@
       const customForm = document.getElementById('customFeedForm');
       const saveBtn = document.getElementById('saveCustomFeedBtn');
       const cancelEditBtn = document.getElementById('cancelEditFeedBtn');
-      const FORM_DEFAULTS = { Name: '', Mj: 10, Smrp: 100, Ca: 8, P: 4, Mg: 2.5, Price: 15, Ts: 88, Nsc: 10, GDl: '' };
+      const FORM_DEFAULTS = { Name: '', Mj: 10, Smrp: 100, Ca: 8, P: 4, Mg: 2.5, Price: 15, Ts: 88, Nsc: 10, GDl: '', MaxKg: '' };
       let editingFeedId = null;
 
       const setField = (key, val) => { document.getElementById('newFeed' + key).value = val; };
@@ -2970,6 +3315,7 @@
             setField('Ts', Math.round((f.ts ?? 0.9) * 1000) / 10);
             setField('Nsc', f.nsc ?? 10);
             setField('GDl', f.kgPerDl ? Math.round(f.kgPerDl * 1000) : '');
+            setField('MaxKg', f.guide && f.guide.max ? f.guide.max : '');
             document.getElementById('newFeedIsMineral').value = f.isMineral ? 'true' : 'false';
             saveBtn.textContent = 'Spara ändringar';
             cancelEditBtn.classList.remove('hidden');
@@ -3035,6 +3381,8 @@
         };
         const gPerDl = readNum('GDl', 0);
         if (gPerDl > 0 && !isMineral) feed.kgPerDl = gPerDl / 1000;
+        const maxKg = readNum('MaxKg', 0);
+        if (maxKg > 0 && !isMineral) feed.guide = { max: maxKg, src: 'din egen uppgift' };
 
         if (existing) {
           appStore.customFeeds[appStore.customFeeds.indexOf(existing)] = feed;
