@@ -368,7 +368,6 @@
       height: 12px;
       background: var(--bg-muted);
       border-radius: 999px;
-      overflow: hidden;
       border: 1px solid var(--border-light);
     }
 
@@ -376,6 +375,8 @@
       display: flex;
       height: 100%;
       width: 100%;
+      overflow: hidden;
+      border-radius: 999px;
     }
 
     .bar-forage {
@@ -390,14 +391,26 @@
       transition: width 0.12s ease;
     }
 
+    /* White line with a dark outline so it shows against both the dark fill and the light track */
     .bar-target-line {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 75%;
-      width: 2px;
-      background: #111827;
+      top: -5px;
+      bottom: -5px;
+      left: calc(75% - 2px);
+      width: 4px;
+      background: #FFFFFF;
+      border: 1.5px solid #111827;
+      border-radius: 2px;
       z-index: 5;
+    }
+
+    .legend-tick {
+      display: inline-block;
+      width: 4px;
+      height: 14px;
+      background: #FFFFFF;
+      border: 1.5px solid #111827;
+      border-radius: 2px;
     }
 
     /* Ratio Cards */
@@ -1177,7 +1190,7 @@
       <div class="panel-top-row">
         <div>
           <h2 class="panel-title">Behov & Resultat</h2>
-          <p class="panel-subtitle">Svarta strecket = 100% av dagsbehovet</p>
+          <p class="panel-subtitle">Strecket på staplarna = 100% av dagsbehovet</p>
         </div>
         <button type="button" class="btn-copy-summary" id="copySummaryBtn">📋 Kopiera foderstat</button>
       </div>
@@ -1200,6 +1213,7 @@
       <div class="legend">
         <span class="legend-item"><span class="dot-forage"></span> Grovfoder</span>
         <span class="legend-item"><span class="dot-conc"></span> Kraftfoder, Saftfoder & Mineraler</span>
+        <span class="legend-item"><span class="legend-tick"></span> Mål (100 % av behovet)</span>
       </div>
 
       <!-- Energi (MJ) -->
