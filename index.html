@@ -1121,6 +1121,19 @@
       .quick-chips { gap: 8px; }
     }
 
+    /* Very narrow phones: keep long labels like "Timotej/Svingel" inside their buttons */
+    @media (max-width: 380px) {
+      .opt-btn {
+        padding-left: 5px;
+        padding-right: 5px;
+        min-width: 66px;
+      }
+
+      .num-input-wrap { padding: 4px 6px; }
+      .num-input-wrap input[type="number"] { width: 48px; }
+      .stepper-controls { gap: 4px; }
+    }
+
     .hidden {
       display: none !important;
     }
@@ -1447,7 +1460,7 @@
           <div>
             <label class="field-label">3. Valltyp (Gräs, Baljväxt eller Ängshö)</label>
             <div class="btn-group" id="estGrassGroup">
-              <button type="button" class="opt-btn active" data-grass="grass">Rent gräs<small>Timotej/Svingel</small></button>
+              <button type="button" class="opt-btn active" data-grass="grass">Rent gräs<small>Timotej/<wbr>Svingel</small></button>
               <button type="button" class="opt-btn" data-grass="clover">Klöver / Lusern<small>Proteinrikt</small></button>
               <button type="button" class="opt-btn" data-grass="meadow">Ängshö<small>Ogödslad naturmark</small></button>
             </div>
@@ -1645,6 +1658,7 @@
       { id: 'granngarden-pellets', name: 'Granngården Original Pellets', cat: 'Kraftfoder', ts: 0.88, mj: 10.0, smrp: 95, ca: 9.0, p: 4.5, mg: 3.0, nsc: 24, price: 11.5, isMineral: false, def: 0.5 },
       { id: 'lusern-pellets', name: 'Lusernpellets', cat: 'Grovfoderkomplement', ts: 0.90, mj: 8.5, smrp: 115, ca: 13.0, p: 2.5, mg: 2.0, nsc: 8, price: 14.5, isMineral: false, def: 0.5 },
       { id: 'lusern-hack', name: 'Lusernhack (Strå)', cat: 'Grovfoderkomplement', ts: 0.90, mj: 8.2, smrp: 110, ca: 13.0, p: 2.4, mg: 2.0, nsc: 8, price: 20.5, isMineral: false, def: 0.5, swapTo: 'lusern-pellets' },
+      { id: 'granngarden-graspellets', name: 'Granngården Gräspellets', cat: 'Grovfoderkomplement', ts: 0.924, mj: 8.0, smrp: 160, ca: 13.6, p: 3.27, mg: 1.5, nsc: 4.5, price: 14.95, isMineral: false, def: 1.0 },
       { id: 'betfor', name: 'Betfor (torr vikt före blötläggning)', cat: 'Fiber / Energi', ts: 0.90, mj: 11.0, smrp: 60, ca: 8.0, p: 0.8, mg: 2.0, nsc: 22, price: 11.0, isMineral: false, def: 0.3 },
       { id: 'speedi-beet', name: 'Speedi-Beet (avsockrad betfiber)', cat: 'Fiber / Låg socker', ts: 0.90, mj: 11.2, smrp: 65, ca: 9.0, p: 0.9, mg: 2.0, nsc: 5, price: 18.0, isMineral: false, def: 0.3 },
       { id: 'havre', name: 'Havre (hel / krossad)', cat: 'Spannmål', ts: 0.87, mj: 10.2, smrp: 85, ca: 1.0, p: 3.2, mg: 1.2, nsc: 46, price: 10.5, isMineral: false, def: 0.5 },
