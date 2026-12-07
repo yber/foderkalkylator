@@ -1206,6 +1206,12 @@
       text-align: right;
     }
 
+    .feeds-info {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+    }
+
     .suggest-row {
       display: flex;
       align-items: center;
@@ -1787,6 +1793,8 @@
           <button type="button" class="chip-btn" data-quick="apple">+ Äpplen</button>
         </div>
 
+        <p class="feeds-info hidden" id="feedsInfo"></p>
+
         <!-- Suggest a ration (hay + chosen feeds) -->
         <div class="suggest-row">
           <button type="button" class="btn-primary" id="suggestBtn">🧮 Föreslå giva</button>
@@ -1897,6 +1905,108 @@
     };
     BASE_FEEDS.forEach(f => { if (FEED_GUIDE[f.id]) f.guide = FEED_GUIDE[f.id]; });
 
+    // Shared feed list: feeds.json next to this page replaces/extends the built-in feeds above.
+    // The built-in list is the fallback when the file can't be fetched (offline, opened as a local file).
+    const FEEDS_URL = 'feeds.json';
+    const FEEDS_CACHE_KEY = 'foderkalkyl_feeds_cache_v1';
+    let SHARED_FEEDS = BASE_FEEDS;
+    let sharedFeedsMeta = null;
+
+    // Returns a clean feed object, or null if the entry is unusable (so a typo can't break the app)
+    function sanitizeFeed(f) {
+      if (!f || typeof f !== 'object') return null;
+      if (typeof f.id !== 'string' || !f.id.trim() || f.id.startsWith('custom-')) return null;
+      if (typeof f.name !== 'string' || !f.name.trim()) return null;
+      const ok = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+      for (const k of ['mj', 'smrp', 'ca', 'p', 'mg', 'price']) if (!ok(f[k])) return null;
+      const isMineral = f.isMineral === true;
+      const out = {
+        id: f.id.trim(),
+        name: f.name.trim(),
+        cat: typeof f.cat === 'string' && f.cat.trim() ? f.cat.trim() : 'Foder',
+        ts: ok(f.ts) && f.ts > 0 && f.ts <= 1 ? f.ts : 0.88,
+        mj: f.mj, smrp: f.smrp, ca: f.ca, p: f.p, mg: f.mg,
+        nsc: ok(f.nsc) && f.nsc <= 100 ? f.nsc : 10,
+        price: f.price,
+        isMineral,
+        def: ok(f.def) ? f.def : (isMineral ? 0.05 : 0.5)
+      };
+      if (typeof f.swapTo === 'string' && f.swapTo) out.swapTo = f.swapTo;
+      if (ok(f.pieceWeightKg) && f.pieceWeightKg > 0 && typeof f.pieceName === 'string') {
+        out.pieceWeightKg = f.pieceWeightKg;
+        out.pieceName = f.pieceName;
+      }
+      if (ok(f.kgPerDl) && f.kgPerDl > 0 && f.kgPerDl < 1.5 && !isMineral) out.kgPerDl = f.kgPerDl;
+      const g = f.guide;
+      if (g && typeof g === 'object' && (ok(g.min) || ok(g.max)) && (g.min || g.max)) {
+        out.guide = {};
+        if (ok(g.min) && g.min > 0) out.guide.min = g.min;
+        if (ok(g.max) && g.max > 0) out.guide.max = g.max;
+        out.guide.src = typeof g.src === 'string' && g.src.trim() ? g.src.trim() : 'delad foderlista';
+      }
+      return out;
+    }
+
+    // Feeds in the file replace built-in feeds with the same id; new ids are added at the end
+    function mergeSharedFeeds(list) {
+      const byId = new Map(BASE_FEEDS.map(f => [f.id, f]));
+      let used = 0;
+      list.forEach(raw => {
+        const clean = sanitizeFeed(raw);
+        if (clean) { byId.set(clean.id, clean); used++; }
+        else console.warn('feeds.json: hoppade över ogiltig post', raw && raw.id);
+      });
+      return { feeds: [...byId.values()], used };
+    }
+
+    function applySharedData(data) {
+      if (!data || !Array.isArray(data.feeds)) return false;
+      const { feeds, used } = mergeSharedFeeds(data.feeds);
+      if (used === 0) return false;
+      SHARED_FEEDS = feeds;
+      sharedFeedsMeta = { updated: typeof data.updated === 'string' ? data.updated : '', count: used };
+      return true;
+    }
+
+    function updateFeedsInfo() {
+      const el = document.getElementById('feedsInfo');
+      if (!el) return;
+      if (sharedFeedsMeta) {
+        el.textContent = `Gemensam foderlista${sharedFeedsMeta.updated ? ', uppdaterad ' + sharedFeedsMeta.updated : ''} (${sharedFeedsMeta.count} foder)`;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    // Start with the last list we fetched, so the app works offline from the first paint
+    function loadSharedFeedsFromCache() {
+      try {
+        const raw = localStorage.getItem(FEEDS_CACHE_KEY);
+        if (raw) applySharedData(JSON.parse(raw));
+      } catch (e) { /* ignore a broken cache */ }
+    }
+
+    // Fetch the current list; if it changed, cache it and refresh what's on screen
+    async function refreshSharedFeeds() {
+      try {
+        const res = await fetch(FEEDS_URL, { cache: 'no-cache' });
+        if (!res.ok) return;
+        const text = await res.text();
+        const data = JSON.parse(text);
+        let cached = null;
+        try { cached = localStorage.getItem(FEEDS_CACHE_KEY); } catch (e) { /* ignore */ }
+        if (cached === text) return;
+        if (!applySharedData(data)) return;
+        try { localStorage.setItem(FEEDS_CACHE_KEY, text); } catch (e) { /* ignore quota errors */ }
+        populateSelect();
+        renderRationList();
+        updateAll();
+        updateFeedsInfo();
+        if (cached) showToast('Foderlistan har uppdaterats');
+      } catch (e) { /* offline or opened as a local file: keep what we have */ }
+    }
+
     // Feeds that are soaked and can stand in for part of the hay when a horse has trouble chewing
     const SOFT_FIBER_IDS = ['lusern-pellets', 'granngarden-graspellets', 'speedi-beet', 'betfor'];
 
@@ -1992,7 +2102,7 @@
     }
 
     function getAllFeeds() {
-      return [...appStore.customFeeds, ...BASE_FEEDS];
+      return [...appStore.customFeeds, ...SHARED_FEEDS];
     }
 
     function showToast(msg) {
@@ -3542,10 +3652,13 @@
     })();
 
     // Boot
+    loadSharedFeedsFromCache();
     loadStore();
     populateSelect();
     initEvents();
     syncControlsFromHorse();
+    updateFeedsInfo();
+    refreshSharedFeeds();
   </script>
 </body>
 </html>
