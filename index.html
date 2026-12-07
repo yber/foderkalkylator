@@ -1173,6 +1173,30 @@
     .unit-row .opt-btn { min-width: 56px; }
     .unit-hint { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 10px; }
 
+    .dl-weight-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .dl-weight-row label { font-weight: 600; }
+
+    .dl-weight-input {
+      width: 64px;
+      min-height: 36px;
+      padding: 4px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-align: right;
+    }
+
     .forage-price-row {
       display: flex;
       align-items: center;
@@ -1709,7 +1733,7 @@
             <button type="button" class="opt-btn" data-unit="dl">dl</button>
           </div>
         </div>
-        <p class="unit-hint hidden" id="unitHint">dl är ungefärliga (pellets väger olika mellan märken). Väg gärna upp en dl av ditt eget foder. Mineralfoder anges alltid i gram.</p>
+        <p class="unit-hint hidden" id="unitHint">dl är ungefärliga (pellets väger olika mellan märken). Under varje foder kan du skriva in vad 1 dl väger, till exempel från säcken. Mineralfoder anges alltid i gram.</p>
 
         <!-- Active Feed Items List -->
         <div id="feedList" class="feed-list"></div>
@@ -1848,7 +1872,8 @@
       activeHorseId: null,
       horses: [],
       customFeeds: [],
-      unit: 'kg' // how feed amounts are shown: 'kg' | 'dl'
+      unit: 'kg', // how feed amounts are shown: 'kg' | 'dl'
+      dlOverrides: {} // feedId -> kg per dl, set by the user
     };
 
     let lastSwapSnapshot = null;
@@ -1862,6 +1887,7 @@
             appStore = parsed;
             if (!appStore.customFeeds) appStore.customFeeds = [];
             if (appStore.unit !== 'dl') appStore.unit = 'kg';
+            if (!appStore.dlOverrides) appStore.dlOverrides = {};
             if (!appStore.horses.find(h => h.id === appStore.activeHorseId)) {
               appStore.activeHorseId = appStore.horses[0].id;
             }
@@ -1871,7 +1897,7 @@
       } catch (e) { /* fallback to default */ }
 
       const first = createDefaultHorse('Min Häst');
-      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [], unit: 'kg' };
+      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [], unit: 'kg', dlOverrides: {} };
       saveStore();
     }
 
@@ -2319,12 +2345,28 @@
 
     // How a feed's amount is entered and shown: g for minerals, dl when the user picked dl and the
     // feed has a known weight per dl, otherwise kg. The ration itself always stores kg.
+    // Weight per dl in kg: the user's own value if set, else the built-in estimate, else 0 (unknown)
+    function kgPerDlOf(feed) {
+      return (appStore.dlOverrides && appStore.dlOverrides[feed.id]) || feed.kgPerDl || 0;
+    }
+
+    function setDlWeight(feed, grams) {
+      const kgPerDl = grams > 0 ? grams / 1000 : 0;
+      if (appStore.customFeeds.includes(feed)) {
+        if (kgPerDl) feed.kgPerDl = kgPerDl; else delete feed.kgPerDl;
+      } else if (kgPerDl) {
+        appStore.dlOverrides[feed.id] = kgPerDl;
+      } else {
+        delete appStore.dlOverrides[feed.id];
+      }
+    }
+
     function amountUnit(feed) {
       if (feed.isMineral) {
         return { unit: 'g', label: 'g/dag', step: 10, max: 300, toDisplay: kg => Math.round(kg * 1000), fromDisplay: v => v / 1000, round: v => Math.round(v) };
       }
-      if (appStore.unit === 'dl' && feed.kgPerDl) {
-        const k = feed.kgPerDl;
+      if (appStore.unit === 'dl' && kgPerDlOf(feed)) {
+        const k = kgPerDlOf(feed);
         return { unit: 'dl', label: 'dl/dag', step: 0.5, max: Math.ceil(4 / k / 5) * 5, toDisplay: kg => Number((kg / k).toFixed(1)), fromDisplay: v => v * k, round: v => Number(v.toFixed(1)) };
       }
       return { unit: 'kg', label: 'kg/dag', step: 0.1, max: 4.0, toDisplay: kg => Number(kg.toFixed(2)), fromDisplay: v => v, round: v => Number(v.toFixed(2)) };
@@ -2380,6 +2422,20 @@
         const pieceHtml = getPieceText(feed, item.amountKg);
         const warnText = getFeedWarningText(feed, item.amountKg, h);
 
+        // In dl mode every kg/dl feed can have its weight per dl set by the user
+        let dlRow = '';
+        if (appStore.unit === 'dl' && !feed.isMineral) {
+          const grams = Math.round(kgPerDlOf(feed) * 1000);
+          const own = !!(appStore.dlOverrides[feed.id] || (appStore.customFeeds.includes(feed) && feed.kgPerDl));
+          const note = !grams ? 'Fyll i för att visa i dl' : own ? 'egen uppgift' : 'ungefär';
+          dlRow = `
+          <div class="dl-weight-row">
+            <label for="dlw-${idx}">1 dl väger</label>
+            <input type="number" id="dlw-${idx}" class="dl-weight-input" data-idx="${idx}" min="1" max="150" step="1" value="${grams || ''}" placeholder="gram">
+            <span>g (${note})</span>
+          </div>`;
+        }
+
         const card = document.createElement('div');
         card.className = warnText ? 'feed-item risk-item' : 'feed-item';
         card.innerHTML = `
@@ -2410,9 +2466,23 @@
             </div>
           </div>
           <input type="range" class="amber-slider feed-range" data-idx="${idx}" min="0" max="${maxVal}" step="${stepVal}" value="${displayVal}">
+          ${dlRow}
           <div id="warn-${idx}" class="feed-warn-note ${warnText ? '' : 'hidden'}">${warnText}</div>
         `;
         list.appendChild(card);
+      });
+
+      // Changing the weight per dl keeps the kg amount and only changes how it is shown
+      list.querySelectorAll('.dl-weight-input').forEach(inp => {
+        inp.addEventListener('change', e => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          const feed = allFeeds.find(f => f.id === h.ration[idx].feedId);
+          const grams = parseFloat(e.target.value);
+          setDlWeight(feed, Number.isFinite(grams) ? Math.min(150, grams) : 0);
+          lastSwapSnapshot = null;
+          renderRationList();
+          updateAll();
+        });
       });
 
       list.querySelectorAll('.feed-range').forEach(slider => {
