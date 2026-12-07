@@ -1134,6 +1134,51 @@
       .quick-chips { gap: 8px; }
     }
 
+    .custom-feed-manage {
+      margin-bottom: 14px;
+      padding: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+    }
+
+    .custom-feed-manage-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .custom-feed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-top: 1px solid var(--border-light);
+      font-size: 0.82rem;
+    }
+
+    .custom-feed-row:first-of-type { border-top: none; }
+    .custom-feed-row-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+    .custom-feed-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .forage-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(30, 58, 47, 0.15);
+    }
+
+    .forage-price-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
     /* Very narrow phones: keep long labels like "Timotej/Svingel" inside their buttons */
     @media (max-width: 380px) {
       .opt-btn {
@@ -1443,6 +1488,14 @@
             <span>15 kg</span>
             <span>20 kg</span>
           </div>
+          <div class="forage-price-row">
+            <label class="field-label" for="foragePriceInput" style="margin: 0;">Pris på grovfodret</label>
+            <div class="num-input-wrap" style="background: #FFFFFF;">
+              <input type="number" id="foragePriceInput" min="0" max="50" step="0.1" value="2.2">
+              <span class="num-unit">kr/kg</span>
+            </div>
+          </div>
+          <p class="forage-price-hint">Räkna balpris delat med balvikt. Priset styr dag- och månadskostnaden.</p>
         </div>
 
         <!-- Tabs: Estimator vs Custom Analysis -->
@@ -1592,8 +1645,28 @@
               <label class="field-label">Pris (kr/kg)</label>
               <input type="number" class="input-field" id="newFeedPrice" value="15.0" step="0.5" min="0">
             </div>
+            <div>
+              <label class="field-label">Torrsubstans (% av fodret)</label>
+              <input type="number" class="input-field" id="newFeedTs" value="88" step="1" min="1" max="100">
+            </div>
+            <div>
+              <label class="field-label">Socker + stärkelse (% av fodret)</label>
+              <input type="number" class="input-field" id="newFeedNsc" value="10" step="0.5" min="0" max="100">
+            </div>
           </div>
-          <button type="button" class="btn-primary" id="saveCustomFeedBtn">Spara & Lägg till i foderstaten</button>
+          <p style="font-size: 0.74rem; color: var(--amber-text); margin-bottom: 12px;">
+            Saknar du socker/stärkelse på förpackningen? Låt 10 stå kvar som försiktigt värde. Det är viktigast vid fång/EMS.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-primary" id="saveCustomFeedBtn">Spara & Lägg till i foderstaten</button>
+            <button type="button" class="btn-secondary hidden" id="cancelEditFeedBtn">Avbryt ändring</button>
+          </div>
+        </div>
+
+        <!-- Own feeds: edit / delete -->
+        <div id="customFeedManage" class="custom-feed-manage hidden">
+          <h4 class="custom-feed-manage-title">Dina egna foder</h4>
+          <div id="customFeedList"></div>
         </div>
 
         <!-- Dropdown + Add Button -->
@@ -1710,6 +1783,7 @@
     // 3. MULTI-HORSE STORAGE STATE
     // =========================================================
     const STORAGE_KEY = 'foderkalkyl_v2_data';
+    const DEFAULT_FORAGE_PRICE = 2.2; // kr/kg, used until the user enters their own
 
     function createDefaultHorse(name) {
       return {
@@ -1721,6 +1795,7 @@
         typeAdd: 0,
         flags: { laminitis: false, teeth: false, stomach: false },
         forageKg: 10.0,
+        foragePrice: DEFAULT_FORAGE_PRICE,
         forageTab: 'estimator',
         est: { ts: 0.84, harvest: 'normal', grass: 'grass' },
         custom: { unit: 'asfed', tsPct: 84, mj: 8.0, smrp: 50, ca: 3.0, p: 1.8, mg: 1.1, sugar: 8.5 },
@@ -1871,7 +1946,7 @@
       const req = getRequirements(h);
       const fPerKg = getForagePerKg(h);
 
-      // Forage totals (approx 2.20 kr/kg for hay/haylage)
+      // Forage totals (price per kg is set by the user, default 2.20 kr/kg)
       const fTs = h.forageKg * fPerKg.tsFactor;
       const fMj = h.forageKg * fPerKg.mj;
       const fSmrp = h.forageKg * fPerKg.smrp;
@@ -1879,7 +1954,7 @@
       const fP = h.forageKg * fPerKg.p;
       const fMg = h.forageKg * fPerKg.mg;
       const fNscGrams = h.forageKg * 1000 * (fPerKg.nscPctAsFed / 100);
-      const fCost = h.forageKg * 2.20;
+      const fCost = h.forageKg * (h.foragePrice ?? DEFAULT_FORAGE_PRICE);
 
       document.getElementById('forageTsDisplay').textContent = fTs.toFixed(1);
       if (h.forageTab === 'estimator') {
@@ -2033,7 +2108,7 @@
         box.innerHTML = `<strong>Energiöverskott (${Math.round(mjPct)}%):</strong> Hästen får mer energi än beräknat behov – minska kraftfodret om hästen lätt lägger på hullet.`;
       } else {
         box.className = 'insight-box ok';
-        box.innerHTML = `<strong>Välbalanserad foderstat för ${h.name}!</strong> Energi, protein, mineraler och grovfodermängd ligger inom rekommenderade värden.`;
+        box.innerHTML = `<strong>Välbalanserad foderstat för ${escapeHtml(h.name)}!</strong> Energi, protein, mineraler och grovfodermängd ligger inom rekommenderade värden.`;
       }
 
       saveStore();
@@ -2185,6 +2260,10 @@
       });
     }
 
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     function getPieceText(feed, amountKg) {
       if (!feed.pieceWeightKg || amountKg <= 0) return '';
       const count = Math.round(amountKg / feed.pieceWeightKg);
@@ -2233,8 +2312,8 @@
           <div class="feed-item-top">
             <div>
               <div>
-                <span class="feed-name">${feed.name}</span>
-                <span class="feed-tag">${feed.cat}</span>
+                <span class="feed-name">${escapeHtml(feed.name)}</span>
+                <span class="feed-tag">${escapeHtml(feed.cat)}</span>
                 <span id="piece-${idx}">${pieceHtml}</span>
               </div>
               <div class="feed-contrib" id="contrib-${idx}">
@@ -2395,6 +2474,7 @@
       // Forage
       document.getElementById('forageSlider').value = Math.min(20, h.forageKg);
       document.getElementById('forageInput').value = h.forageKg;
+      document.getElementById('foragePriceInput').value = h.foragePrice ?? DEFAULT_FORAGE_PRICE;
 
       const tabEst = document.getElementById('tabEstimator');
       const tabCust = document.getElementById('tabCustom');
@@ -2541,7 +2621,7 @@
         const lines = [
           `FODERSTAT – ${h.name.toUpperCase()} (${h.weight} kg)`,
           `----------------------------------------`,
-          `Grovfoder: ${h.forageKg} kg/dag (${document.getElementById('forageTsDisplay').textContent} kg TS)`
+          `Grovfoder: ${h.forageKg} kg/dag (${document.getElementById('forageTsDisplay').textContent} kg TS), ${h.foragePrice ?? DEFAULT_FORAGE_PRICE} kr/kg`
         ];
         h.ration.forEach(r => {
           const f = allFeeds.find(x => x.id === r.feedId);
@@ -2617,6 +2697,20 @@
       document.getElementById('forageMinusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg - 0.5));
       document.getElementById('foragePlusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg + 0.5));
 
+      // Forage price (kr/kg)
+      const fPriceInput = document.getElementById('foragePriceInput');
+      fPriceInput.addEventListener('input', e => {
+        const v = parseFloat(e.target.value);
+        if (!Number.isFinite(v) || v < 0) return;
+        const h = getActiveHorse();
+        h.foragePrice = Math.min(50, v);
+        lastSwapSnapshot = null;
+        updateAll();
+      });
+      fPriceInput.addEventListener('change', () => {
+        fPriceInput.value = getActiveHorse().foragePrice ?? DEFAULT_FORAGE_PRICE;
+      });
+
       // Forage Tabs
       const tabEst = document.getElementById('tabEstimator');
       const tabCust = document.getElementById('tabCustom');
@@ -2670,40 +2764,141 @@
         chip.addEventListener('click', () => addFeedById(chip.dataset.quick));
       });
 
-      // Custom Feed Form Toggle & Save
+      // Custom Feed Form Toggle, Save, Edit & Delete
       const customForm = document.getElementById('customFeedForm');
+      const saveBtn = document.getElementById('saveCustomFeedBtn');
+      const cancelEditBtn = document.getElementById('cancelEditFeedBtn');
+      const FORM_DEFAULTS = { Name: '', Mj: 10, Smrp: 100, Ca: 8, P: 4, Mg: 2.5, Price: 15, Ts: 88, Nsc: 10 };
+      let editingFeedId = null;
+
+      const setField = (key, val) => { document.getElementById('newFeed' + key).value = val; };
+      const readNum = (key, fallback) => {
+        const v = parseFloat(document.getElementById('newFeed' + key).value);
+        return Number.isFinite(v) && v >= 0 ? v : fallback;
+      };
+
+      function resetCustomForm() {
+        editingFeedId = null;
+        Object.entries(FORM_DEFAULTS).forEach(([k, v]) => setField(k, v));
+        document.getElementById('newFeedIsMineral').value = 'false';
+        saveBtn.textContent = 'Spara & Lägg till i foderstaten';
+        cancelEditBtn.classList.add('hidden');
+      }
+
+      function renderCustomFeedList() {
+        const box = document.getElementById('customFeedManage');
+        const list = document.getElementById('customFeedList');
+        list.innerHTML = '';
+        box.classList.toggle('hidden', appStore.customFeeds.length === 0);
+        appStore.customFeeds.forEach(f => {
+          const row = document.createElement('div');
+          row.className = 'custom-feed-row';
+          const name = document.createElement('span');
+          name.className = 'custom-feed-row-name';
+          name.textContent = f.name;
+          const actions = document.createElement('div');
+          actions.className = 'custom-feed-row-actions';
+
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.className = 'btn-secondary';
+          edit.textContent = 'Ändra';
+          edit.addEventListener('click', () => {
+            editingFeedId = f.id;
+            setField('Name', f.name);
+            setField('Mj', f.mj);
+            setField('Smrp', f.smrp);
+            setField('Ca', f.ca);
+            setField('P', f.p);
+            setField('Mg', f.mg);
+            setField('Price', f.price);
+            setField('Ts', Math.round((f.ts ?? 0.9) * 1000) / 10);
+            setField('Nsc', f.nsc ?? 10);
+            document.getElementById('newFeedIsMineral').value = f.isMineral ? 'true' : 'false';
+            saveBtn.textContent = 'Spara ändringar';
+            cancelEditBtn.classList.remove('hidden');
+            customForm.classList.remove('hidden');
+            customForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn-remove';
+          del.textContent = 'Ta bort';
+          del.addEventListener('click', () => {
+            const used = appStore.horses.filter(h => h.ration.some(r => r.feedId === f.id)).length;
+            const extra = used > 0 ? `\n\nFodret används i ${used} häst${used > 1 ? 'profiler' : 'profil'} och tas bort därifrån också.` : '';
+            if (!confirm(`Ta bort "${f.name}"?${extra}`)) return;
+            lastSwapSnapshot = null;
+            appStore.customFeeds = appStore.customFeeds.filter(x => x.id !== f.id);
+            appStore.horses.forEach(h => { h.ration = h.ration.filter(r => r.feedId !== f.id); });
+            if (editingFeedId === f.id) resetCustomForm();
+            populateSelect();
+            renderCustomFeedList();
+            renderRationList();
+            updateAll();
+            showToast('Fodret är borttaget');
+          });
+
+          actions.append(edit, del);
+          row.append(name, actions);
+          list.appendChild(row);
+        });
+      }
+
       document.getElementById('toggleCustomFeedBtn').addEventListener('click', () => {
+        const opening = customForm.classList.contains('hidden');
+        if (!opening) resetCustomForm();
         customForm.classList.toggle('hidden');
       });
 
-      document.getElementById('saveCustomFeedBtn').addEventListener('click', () => {
-        const nameInput = document.getElementById('newFeedName');
-        const name = nameInput.value.trim() || 'Eget foder';
-        const isMineral = document.getElementById('newFeedIsMineral').value === 'true';
-        const newId = 'custom-' + Date.now();
+      cancelEditBtn.addEventListener('click', () => {
+        resetCustomForm();
+        customForm.classList.add('hidden');
+      });
 
-        appStore.customFeeds.unshift({
-          id: newId,
+      saveBtn.addEventListener('click', () => {
+        const name = document.getElementById('newFeedName').value.trim() || 'Eget foder';
+        const isMineral = document.getElementById('newFeedIsMineral').value === 'true';
+        const existing = editingFeedId ? appStore.customFeeds.find(f => f.id === editingFeedId) : null;
+
+        const feed = {
+          id: existing ? existing.id : 'custom-' + Date.now(),
           name: name,
           cat: 'Eget foder',
-          ts: 0.90,
-          mj: parseFloat(document.getElementById('newFeedMj').value) || 0,
-          smrp: parseFloat(document.getElementById('newFeedSmrp').value) || 0,
-          ca: parseFloat(document.getElementById('newFeedCa').value) || 0,
-          p: parseFloat(document.getElementById('newFeedP').value) || 0,
-          mg: parseFloat(document.getElementById('newFeedMg').value) || 0,
-          nsc: 10,
-          price: parseFloat(document.getElementById('newFeedPrice').value) || 15,
+          ts: Math.min(1, Math.max(0.01, readNum('Ts', 88) / 100)),
+          mj: readNum('Mj', 0),
+          smrp: readNum('Smrp', 0),
+          ca: readNum('Ca', 0),
+          p: readNum('P', 0),
+          mg: readNum('Mg', 0),
+          nsc: Math.min(100, readNum('Nsc', 10)),
+          price: readNum('Price', 15),
           isMineral: isMineral,
           def: isMineral ? 0.05 : 0.5
-        });
+        };
 
-        nameInput.value = '';
+        if (existing) {
+          appStore.customFeeds[appStore.customFeeds.indexOf(existing)] = feed;
+        } else {
+          appStore.customFeeds.unshift(feed);
+        }
+
+        lastSwapSnapshot = null;
+        resetCustomForm();
         customForm.classList.add('hidden');
         populateSelect();
-        addFeedById(newId);
+        renderCustomFeedList();
+        if (existing) {
+          renderRationList();
+          updateAll();
+        } else {
+          addFeedById(feed.id);
+        }
         showToast(`${name} sparat!`);
       });
+
+      renderCustomFeedList();
     }
 
     function syncHorseDropdownLabel() {
