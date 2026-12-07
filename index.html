@@ -1065,6 +1065,62 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
     }
 
+    /* Compact summary that sticks to the top of the screen once the full result panel has scrolled away */
+    .mini-bar {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--primary);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .mini-cell {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 2px;
+      border-radius: 8px;
+      line-height: 1.15;
+    }
+
+    .mini-cell small { font-size: 0.62rem; font-weight: 600; opacity: 0.85; }
+    .mini-cell b { font-size: 0.86rem; font-weight: 800; }
+    .mini-cell.mini-bad { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+    .mini-cell.mini-cost { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.25); }
+
+    @media (max-width: 980px) {
+      .mini-bar.show { display: flex; }
+    }
+
+    /* Touch targets: at least 40 px high on phones */
+    @media (max-width: 640px) {
+      .hdr-btn,
+      .horse-select,
+      .feed-select,
+      .btn-copy-summary,
+      .btn-secondary,
+      .btn-primary,
+      .tab-btn,
+      .chip-btn,
+      .flag-btn,
+      .opt-btn {
+        min-height: 40px;
+      }
+
+      .chip-btn { padding: 8px 14px; }
+      .step-btn { width: 40px; height: 40px; }
+      .quick-chips { gap: 8px; }
+    }
+
     .hidden {
       display: none !important;
     }
@@ -1090,6 +1146,16 @@
       </div>
     </div>
   </header>
+
+  <!-- Compact result summary, shown on small screens when the full panel is out of view -->
+  <div id="miniBar" class="mini-bar" role="status" aria-label="Sammanfattning av foderstaten" title="Tryck för att visa hela resultatet">
+    <span class="mini-cell pct-ok" id="mini-mj"><small>Energi</small><b>0%</b></span>
+    <span class="mini-cell pct-ok" id="mini-smrp"><small>SmRp</small><b>0%</b></span>
+    <span class="mini-cell pct-ok" id="mini-ca"><small>Ca</small><b>0%</b></span>
+    <span class="mini-cell pct-ok" id="mini-p"><small>P</small><b>0%</b></span>
+    <span class="mini-cell pct-ok" id="mini-capq"><small>Ca/P</small><b>0</b></span>
+    <span class="mini-cell mini-cost" id="mini-cost"><small>kr/dag</small><b>0</b></span>
+  </div>
 
   <main class="container">
 
@@ -1223,7 +1289,7 @@
         <div class="ratio-card status-ok" id="card-ca-p">
           <div class="ratio-title">Ca / P-kvot</div>
           <div class="ratio-val" id="val-ca-p">1.50</div>
-          <div class="ratio-hint" id="hint-ca-p">Mål: 1,2–1,8</div>
+          <div class="ratio-hint" id="hint-ca-p">Mål: 1,2–2,0</div>
         </div>
         <div class="ratio-card status-ok" id="card-ts">
           <div class="ratio-title">Grovfoder TS</div>
@@ -1848,15 +1914,15 @@
       // Card 2: Ca/P
       const cardCaP = document.getElementById('card-ca-p');
       document.getElementById('val-ca-p').textContent = caP.toFixed(2);
-      if (caP >= 1.2 && caP <= 1.8) {
+      if (caP >= 1.2 && caP <= 2.0) {
         cardCaP.className = 'ratio-card status-ok';
-        document.getElementById('hint-ca-p').textContent = 'Bra (1,2–1,8)';
+        document.getElementById('hint-ca-p').textContent = 'Bra (1,2–2,0)';
       } else if (caP < 1.2) {
         cardCaP.className = 'ratio-card status-bad';
         document.getElementById('hint-ca-p').textContent = 'För låg!';
       } else {
         cardCaP.className = 'ratio-card status-warn';
-        document.getElementById('hint-ca-p').textContent = 'Hög (> 1,8)';
+        document.getElementById('hint-ca-p').textContent = 'Hög (> 2,0)';
       }
 
       // Card 3: TS/100kg
@@ -1888,6 +1954,19 @@
         ratioGrid.classList.remove('has-nsc');
         cardNsc.classList.add('hidden');
       }
+
+      // Compact sticky summary mirrors the bars and ratio cards
+      ['mj', 'smrp', 'ca', 'p'].forEach(k => {
+        const src = document.getElementById(`pct-${k}`);
+        const cell = document.getElementById(`mini-${k}`);
+        cell.querySelector('b').textContent = src.textContent;
+        cell.className = 'mini-cell ' + src.className.replace('pct-badge', '').trim();
+      });
+      const miniCaP = document.getElementById('mini-capq');
+      miniCaP.querySelector('b').textContent = caP.toFixed(2);
+      miniCaP.className = 'mini-cell ' + (cardCaP.classList.contains('status-ok') ? 'pct-ok'
+        : cardCaP.classList.contains('status-bad') ? 'mini-bad' : 'pct-low');
+      document.getElementById('mini-cost').querySelector('b').textContent = Math.round(totalDailyCost);
 
       // Smart Swap Check
       evaluateSwapSuggestion(h, allFeeds);
@@ -1970,7 +2049,7 @@
       const pctOf = (v, need) => need > 0 ? (v / need) * 100 : 100;
       const caPDist = t => {
         const r = t.p > 0 ? t.ca / t.p : 0;
-        return r < 1.2 ? 1.2 - r : r > 1.8 ? r - 1.8 : 0;
+        return r < 1.2 ? 1.2 - r : r > 2.0 ? r - 2.0 : 0;
       };
 
       // A swap is only offered if the ration is still balanced: same energy,
@@ -2605,6 +2684,17 @@
       const opt = Array.from(sel.options).find(o => o.value === h.id);
       if (opt) opt.textContent = `🐴 ${h.name} (${h.weight} kg)`;
     }
+
+    // Show the compact summary only while the full result panel is scrolled out above the screen
+    (function setupMiniBar() {
+      const mini = document.getElementById('miniBar');
+      const panel = document.querySelector('.results-panel');
+      mini.addEventListener('click', () => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      if (!('IntersectionObserver' in window)) return;
+      new IntersectionObserver(([e]) => {
+        mini.classList.toggle('show', !e.isIntersecting && e.boundingClientRect.top < 0);
+      }).observe(panel);
+    })();
 
     // Boot
     loadStore();
