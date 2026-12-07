@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1E3A2F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Foderkalkyl">
+  <title>Foderkalkylatorn – Smart Hästfoderstat</title>
+  <link id="pwa-manifest" rel="manifest" href="">
+  <link id="apple-icon" rel="apple-touch-icon" href="">
+  <style>
+    :root {
+      --bg-page: #F5F2EB;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #FAF8F4;
+      --bg-muted: #EFECE4;
+      --border-light: #E2DDD2;
+      --border-strong: #C9C1B0;
+      --primary: #1E3A2F;
+      --primary-hover: #152921;
+      --primary-soft: #E8F0EC;
+      --accent: #D97706;
+      --accent-soft: #FEF3C7;
+      --text-main: #1C2421;
+      --text-muted: #5C6662;
+      --green-bg: #ECFDF5;
+      --green-border: #A7F3D0;
+      --green-text: #065F46;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FDE68A;
+      --amber-text: #92400E;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+      --red-text: #991B1B;
+      --blue-bg: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --blue-text: #1E40AF;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 2px 6px rgba(30, 58, 47, 0.05);
+      --shadow-md: 0 6px 18px rgba(30, 58, 47, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header & Profile Bar */
+    header {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      padding: 12px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .header-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.74rem;
+      color: #CBD5D0;
+    }
+
+    /* Multi-horse selector bar */
+    .horse-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 5px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .horse-select {
+      background: #FFFFFF;
+      color: var(--primary);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 130px;
+    }
+
+    .hdr-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .hdr-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .hdr-btn.danger:hover {
+      background: #991B1B;
+      border-color: #FCA5A5;
+    }
+
+    /* Main 2-column layout */
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sticky Left Results Column */
+    .results-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 74px;
+      z-index: 20;
+    }
+
+    @media (max-width: 980px) {
+      .results-panel {
+        position: static;
+      }
+    }
+
+    .panel-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .panel-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .panel-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .btn-copy-summary {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #C6D8CE;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-copy-summary:hover {
+      background: #D6E6DD;
+    }
+
+    /* Cost Strip */
+    .cost-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+    }
+
+    .cost-strip strong {
+      font-size: 0.96rem;
+      color: var(--primary);
+    }
+
+    /* Swap / Save Money Banner */
+    .swap-banner {
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-text);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .swap-banner-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-swap {
+      background: #1D4ED8;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-swap:hover {
+      background: #1E40AF;
+    }
+
+    .btn-undo-swap {
+      background: #FFFFFF;
+      color: #1E40AF;
+      border: 1px solid #93C5FD;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .dot-forage {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .dot-conc {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Progress Bars */
+    .bar-group {
+      margin-bottom: 12px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.83rem;
+      margin-bottom: 4px;
+    }
+
+    .bar-label {
+      font-weight: 600;
+    }
+
+    .bar-values {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+
+    .pct-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .pct-ok { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+    .pct-low { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+    .pct-high { background: #FFEDD5; color: #9A3412; border: 1px solid #FED7AA; }
+
+    .bar-track {
+      position: relative;
+      height: 12px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+    }
+
+    .bar-fill-wrap {
+      display: flex;
+      height: 100%;
+      width: 100%;
+    }
+
+    .bar-forage {
+      background: var(--primary);
+      height: 100%;
+      transition: width 0.12s ease;
+    }
+
+    .bar-conc {
+      background: var(--accent);
+      height: 100%;
+      transition: width 0.12s ease;
+    }
+
+    .bar-target-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 75%;
+      width: 2px;
+      background: #111827;
+      z-index: 5;
+    }
+
+    /* Ratio Cards */
+    .ratio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .ratio-grid.has-nsc {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .ratio-card {
+      padding: 8px 7px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      text-align: center;
+    }
+
+    .ratio-card.status-ok {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    .ratio-card.status-warn {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    .ratio-card.status-bad {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    .ratio-title {
+      font-size: 0.69rem;
+      font-weight: 700;
+      opacity: 0.88;
+    }
+
+    .ratio-val {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin: 2px 0;
+    }
+
+    .ratio-hint {
+      font-size: 0.65rem;
+      font-weight: 600;
+    }
+
+    /* Insight Alert Box */
+    .insight-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.79rem;
+      line-height: 1.42;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+    }
+
+    .insight-box.ok { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+    .insight-box.warn { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    .insight-box.bad { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+
+    /* Right Workspace Column */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .workspace-header {
+      background: var(--primary-soft);
+      border: 1px solid #C6D8CE;
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .workspace-header h2 {
+      font-size: 1.12rem;
+      color: var(--primary);
+    }
+
+    .workspace-header span {
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Custom Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      cursor: grab;
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: var(--primary-hover);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      cursor: grab;
+    }
+
+    input[type="range"].amber-slider::-webkit-slider-thumb {
+      background: var(--accent);
+    }
+
+    input[type="range"].amber-slider::-moz-range-thumb {
+      background: var(--accent);
+    }
+
+    /* Number Inputs & Buttons */
+    .num-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 4px 10px;
+      gap: 4px;
+    }
+
+    .num-input-wrap input[type="number"] {
+      width: 64px;
+      border: none;
+      background: transparent;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-align: right;
+      outline: none;
+    }
+
+    .num-unit {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    /* Pill / Option Button Groups */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .opt-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 8px 9px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+    }
+
+    .opt-btn:hover {
+      background: var(--bg-muted);
+    }
+
+    .opt-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    .opt-btn small {
+      display: block;
+      font-size: 0.67rem;
+      font-weight: 400;
+      opacity: 0.88;
+    }
+
+    /* Health Flags / Check Pills */
+    .flag-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .flag-btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.12s;
+    }
+
+    .flag-btn.active {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border-color: #F87171;
+      box-shadow: 0 1px 4px rgba(153, 27, 27, 0.12);
+    }
+
+    /* Big Forage Hero Box */
+    .forage-hero {
+      background: var(--primary-soft);
+      border: 1px solid #C6D8CE;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .forage-hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stepper-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover {
+      background: var(--bg-muted);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: inline-flex;
+      background: var(--bg-muted);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #FFFFFF;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .estimator-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .est-summary-pill {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .custom-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: #FFFFFF;
+    }
+
+    /* Feed Add Bar */
+    .add-feed-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 12px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+    }
+
+    .feed-select {
+      flex: 1;
+      min-width: 220px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #FFFFFF;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Quick Chips */
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .chip-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .chip-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* Feed Item Cards */
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feed-item {
+      border: 1px solid var(--border-strong);
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: #FFFFFF;
+    }
+
+    .feed-item.risk-item {
+      border-color: #FCA5A5;
+      border-left: 5px solid #DC2626;
+      background: #FFFDFD;
+    }
+
+    .feed-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .feed-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .feed-tag {
+      display: inline-block;
+      font-size: 0.69rem;
+      font-weight: 600;
+      background: var(--bg-muted);
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-left: 5px;
+    }
+
+    .piece-hint {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .feed-contrib {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .feed-warn-note {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--red-text);
+      background: var(--red-bg);
+      padding: 5px 9px;
+      border-radius: 6px;
+      margin-top: 6px;
+    }
+
+    .btn-remove {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid var(--red-border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-remove:hover {
+      background: #FEE2E2;
+    }
+
+    /* Custom Feed Inline Form */
+    .custom-feed-form {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Footer Disclaimer */
+    footer {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-align: center;
+      border-top: 1px solid var(--border-light);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* Inline Modal for Naming Horse */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🐴</div>
+        <div>
+          <h1>Foderkalkylatorn</h1>
+          <p>Svensk foderstat i realtid (SLU-riktvärden)</p>
+        </div>
+      </div>
+
+      <div class="horse-bar">
+        <select id="horseProfileSelect" class="horse-select" title="Välj hästprofil"></select>
+        <button type="button" class="hdr-btn" id="renameHorseBtn" title="Byt namn på aktiv häst">✏️ Byt namn</button>
+        <button type="button" class="hdr-btn" id="newHorseBtn" title="Skapa ny hästprofil">+ Ny häst</button>
+        <button type="button" class="hdr-btn danger" id="deleteHorseBtn" title="Ta bort aktiv hästprofil">🗑️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- LEFT STICKY COLUMN: Hästens behov & Resultat -->
+    <aside class="results-panel">
+      <div class="panel-top-row">
+        <div>
+          <h2 class="panel-title">Behov & Resultat</h2>
+          <p class="panel-subtitle">Svarta strecket = 100% av dagsbehovet</p>
+        </div>
+        <button type="button" class="btn-copy-summary" id="copySummaryBtn">📋 Kopiera foderstat</button>
+      </div>
+
+      <!-- Daily & Monthly Cost Strip -->
+      <div class="cost-strip">
+        <span>Uppskattad foderkostnad:</span>
+        <span><strong id="dailyCost">0</strong> kr/dag • <strong id="monthlyCost">0</strong> kr/mån</span>
+      </div>
+
+      <!-- Smart Cheaper Alternative Banner -->
+      <div id="swapBanner" class="swap-banner hidden">
+        <div id="swapText"></div>
+        <div class="swap-banner-actions">
+          <button type="button" class="btn-swap" id="applySwapBtn">Testa byte</button>
+          <button type="button" class="btn-undo-swap hidden" id="undoSwapBtn">↺ Ångra byte</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="dot-forage"></span> Grovfoder</span>
+        <span class="legend-item"><span class="dot-conc"></span> Kraftfoder, Saftfoder & Mineraler</span>
+      </div>
+
+      <!-- Energi (MJ) -->
+      <div class="bar-group">
+        <div class="bar-header">
+          <span class="bar-label">Energi (MJ)</span>
+          <div class="bar-values">
+            <span><strong id="tot-mj">0</strong> / <span id="req-mj">0</span> MJ</span>
+            <span class="pct-badge pct-ok" id="pct-mj">0%</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill-wrap">
+            <div class="bar-forage" id="bar-mj-f" style="width: 0%"></div>
+            <div class="bar-conc" id="bar-mj-c" style="width: 0%"></div>
+          </div>
+          <div class="bar-target-line" title="100% dagsbehov"></div>
+        </div>
+      </div>
+
+      <!-- Smältbart råprotein (SmRp) -->
+      <div class="bar-group">
+        <div class="bar-header">
+          <span class="bar-label">Smältbart råprotein (SmRp)</span>
+          <div class="bar-values">
+            <span><strong id="tot-smrp">0</strong> / <span id="req-smrp">0</span> g</span>
+            <span class="pct-badge pct-ok" id="pct-smrp">0%</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill-wrap">
+            <div class="bar-forage" id="bar-smrp-f" style="width: 0%"></div>
+            <div class="bar-conc" id="bar-smrp-c" style="width: 0%"></div>
+          </div>
+          <div class="bar-target-line"></div>
+        </div>
+      </div>
+
+      <!-- Kalcium (Ca) -->
+      <div class="bar-group">
+        <div class="bar-header">
+          <span class="bar-label">Kalcium (Ca)</span>
+          <div class="bar-values">
+            <span><strong id="tot-ca">0</strong> / <span id="req-ca">0</span> g</span>
+            <span class="pct-badge pct-ok" id="pct-ca">0%</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill-wrap">
+            <div class="bar-forage" id="bar-ca-f" style="width: 0%"></div>
+            <div class="bar-conc" id="bar-ca-c" style="width: 0%"></div>
+          </div>
+          <div class="bar-target-line"></div>
+        </div>
+      </div>
+
+      <!-- Fosfor (P) -->
+      <div class="bar-group">
+        <div class="bar-header">
+          <span class="bar-label">Fosfor (P)</span>
+          <div class="bar-values">
+            <span><strong id="tot-p">0</strong> / <span id="req-p">0</span> g</span>
+            <span class="pct-badge pct-ok" id="pct-p">0%</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill-wrap">
+            <div class="bar-forage" id="bar-p-f" style="width: 0%"></div>
+            <div class="bar-conc" id="bar-p-c" style="width: 0%"></div>
+          </div>
+          <div class="bar-target-line"></div>
+        </div>
+      </div>
+
+      <!-- Magnesium (Mg) -->
+      <div class="bar-group">
+        <div class="bar-header">
+          <span class="bar-label">Magnesium (Mg)</span>
+          <div class="bar-values">
+            <span><strong id="tot-mg">0</strong> / <span id="req-mg">0</span> g</span>
+            <span class="pct-badge pct-ok" id="pct-mg">0%</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill-wrap">
+            <div class="bar-forage" id="bar-mg-f" style="width: 0%"></div>
+            <div class="bar-conc" id="bar-mg-c" style="width: 0%"></div>
+          </div>
+          <div class="bar-target-line"></div>
+        </div>
+      </div>
+
+      <!-- Status Cards -->
+      <div class="ratio-grid" id="ratioGrid">
+        <div class="ratio-card status-ok" id="card-smrp-mj">
+          <div class="ratio-title">SmRp / MJ-kvot</div>
+          <div class="ratio-val" id="val-smrp-mj">6.0</div>
+          <div class="ratio-hint" id="hint-smrp-mj">Mål: ≥ 6,0</div>
+        </div>
+        <div class="ratio-card status-ok" id="card-ca-p">
+          <div class="ratio-title">Ca / P-kvot</div>
+          <div class="ratio-val" id="val-ca-p">1.50</div>
+          <div class="ratio-hint" id="hint-ca-p">Mål: 1,2–1,8</div>
+        </div>
+        <div class="ratio-card status-ok" id="card-ts">
+          <div class="ratio-title">Grovfoder TS</div>
+          <div class="ratio-val" id="val-ts">1.53 kg</div>
+          <div class="ratio-hint" id="hint-ts">Min 1,5/100kg</div>
+        </div>
+        <div class="ratio-card status-ok hidden" id="card-nsc">
+          <div class="ratio-title">Socker + Stärkelse</div>
+          <div class="ratio-val" id="val-nsc">8.0%</div>
+          <div class="ratio-hint" id="hint-nsc">Fångmål: ≤ 10%</div>
+        </div>
+      </div>
+
+      <!-- Smart Insight Box -->
+      <div class="insight-box ok" id="insightBox">
+        Balanserar foderstaten...
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE COLUMN: Vad ger du hästen? -->
+    <div class="workspace">
+      <div class="workspace-header">
+        <h2>Vad ger du hästen?</h2>
+        <span>Sparas automatiskt på din enhet</span>
+      </div>
+
+      <!-- CARD A: Hästens profil -->
+      <section class="card">
+        <div class="card-header">
+          <div class="step-title">
+            <span class="step-badge">A</span>
+            <h3 class="card-title">Hästens profil, livsstadie & hälsa</h3>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <label class="field-label" style="margin: 0;" for="weightSlider">Hästens vikt</label>
+            <div class="num-input-wrap">
+              <input type="number" id="weightInput" min="200" max="900" step="10" value="550">
+              <span class="num-unit">kg</span>
+            </div>
+          </div>
+          <input type="range" id="weightSlider" min="300" max="800" step="10" value="550">
+          <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
+            <span>300 kg (Ponny)</span>
+            <span>550 kg (Ridponny/Halvblod)</span>
+            <span>800 kg (Tung häst)</span>
+          </div>
+        </div>
+
+        <!-- Life Stage Selector -->
+        <div style="margin-bottom: 16px;">
+          <label class="field-label">Livsstadie (styr protein- och mineralkrav)</label>
+          <div class="btn-group" id="stageGroup">
+            <button type="button" class="opt-btn active" data-stage="adult">Vuxen<small>Kvot ≥ 6,0</small></button>
+            <button type="button" class="opt-btn" data-stage="senior">Senior (18+)<small>+10% MJ, kvot 6,8</small></button>
+            <button type="button" class="opt-btn" data-stage="pregnant">Dräktig (mån 8–11)<small>+20% MJ, kvot 7,8</small></button>
+            <button type="button" class="opt-btn" data-stage="young">Unghäst (6–24 mån)<small>Tillväxt, kvot 8,2</small></button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <div>
+            <label class="field-label">Arbetsnivå</label>
+            <div class="btn-group" id="workGroup">
+              <button type="button" class="opt-btn" data-val="0">Underhåll<small>+0%</small></button>
+              <button type="button" class="opt-btn active" data-val="0.25">Lätt<small>+25%</small></button>
+              <button type="button" class="opt-btn" data-val="0.50">Medel<small>+50%</small></button>
+              <button type="button" class="opt-btn" data-val="0.75">Hårt<small>+75%</small></button>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Hull / Födokrav</label>
+            <div class="btn-group" id="typeGroup">
+              <button type="button" class="opt-btn" data-val="-0.10">Lättfödd<small>-10% MJ</small></button>
+              <button type="button" class="opt-btn active" data-val="0">Normal<small>Standard</small></button>
+              <button type="button" class="opt-btn" data-val="0.15">Svårfödd<small>+15% MJ</small></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Health Flags -->
+        <div>
+          <label class="field-label">Symptom / Särskilda behov (klicka för att aktivera skyddsräcken)</label>
+          <div class="flag-group" id="healthFlags">
+            <button type="button" class="flag-btn" data-flag="laminitis">🩺 Fång / EMS (Max 10% NSC)</button>
+            <button type="button" class="flag-btn" data-flag="teeth">🦷 Dåliga tänder / Tuggsvårigheter</button>
+            <button type="button" class="flag-btn" data-flag="stomach">🌿 Känslig mage / Magsår</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARD B: Grovfoder (Hö / Hösilage) -->
+      <section class="card">
+        <div class="card-header">
+          <div class="step-title">
+            <span class="step-badge">B</span>
+            <h3 class="card-title">Grovfoder (Hö / Hösilage)</h3>
+          </div>
+        </div>
+
+        <div class="forage-hero">
+          <div class="forage-hero-top">
+            <div>
+              <label class="field-label" style="font-size: 0.94rem; margin-bottom: 2px;" for="forageSlider">Hur många kilo grovfoder ger du per dag?</label>
+              <span style="font-size: 0.78rem; color: var(--primary);">Motsvarar <strong id="forageTsDisplay">8.4</strong> kg torrsubstans (TS)</span>
+            </div>
+            <div class="stepper-controls">
+              <button type="button" class="step-btn" id="forageMinusBtn" title="Minska 0,5 kg">−</button>
+              <div class="num-input-wrap" style="background: #FFFFFF;">
+                <input type="number" id="forageInput" min="0" max="25" step="0.5" value="10">
+                <span class="num-unit">kg/dag</span>
+              </div>
+              <button type="button" class="step-btn" id="foragePlusBtn" title="Öka 0,5 kg">+</button>
+            </div>
+          </div>
+          <input type="range" id="forageSlider" min="0" max="20" step="0.5" value="10">
+          <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--primary); margin-top: 5px; font-weight: 600;">
+            <span>0 kg</span>
+            <span>5 kg</span>
+            <span>10 kg</span>
+            <span>15 kg</span>
+            <span>20 kg</span>
+          </div>
+        </div>
+
+        <!-- Tabs: Estimator vs Custom Analysis -->
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="tabEstimator">Uppskatta analys (Estimator)</button>
+          <button type="button" class="tab-btn" id="tabCustom">Jag har analys (Fyll i egna värden)</button>
+        </div>
+
+        <!-- TAB 1: ESTIMATOR -->
+        <div id="panelEstimator" class="estimator-box">
+          <div>
+            <label class="field-label">1. Fodertyp & Torrsubstans (TS)</label>
+            <div class="btn-group" id="estTsGroup">
+              <button type="button" class="opt-btn active" data-ts="0.84">Torrt hö<small>84% TS</small></button>
+              <button type="button" class="opt-btn" data-ts="0.65">Hösilage<small>65% TS</small></button>
+              <button type="button" class="opt-btn" data-ts="0.50">Blött hösilage<small>50% TS</small></button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">2. Skördetidpunkt</label>
+            <div class="btn-group" id="estHarvestGroup">
+              <button type="button" class="opt-btn" data-harvest="early">Tidig skörd<small>Före axgång</small></button>
+              <button type="button" class="opt-btn active" data-harvest="normal">Normal skörd<small>Början blomning</small></button>
+              <button type="button" class="opt-btn" data-harvest="late">Sen skörd<small>Övervuxet</small></button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">3. Valltyp (Gräs, Baljväxt eller Ängshö)</label>
+            <div class="btn-group" id="estGrassGroup">
+              <button type="button" class="opt-btn active" data-grass="grass">Rent gräs<small>Timotej/Svingel</small></button>
+              <button type="button" class="opt-btn" data-grass="clover">Klöver / Lusern<small>Proteinrikt</small></button>
+              <button type="button" class="opt-btn" data-grass="meadow">Ängshö<small>Ogödslad naturmark</small></button>
+            </div>
+          </div>
+
+          <div class="est-summary-pill">
+            <span><strong>Uppskattat värde per kg foder:</strong></span>
+            <span>
+              <strong id="estMjKg">7.7</strong> MJ •
+              <strong id="estSmrpKg">46</strong> g SmRp •
+              <strong id="estCaKg">2.5</strong> g Ca •
+              <strong id="estPKg">1.7</strong> g P •
+              <strong id="estMgKg">0.9</strong> g Mg
+            </span>
+          </div>
+          <p style="font-size: 0.74rem; color: var(--amber-text);">
+            OBS: Schablonvärden baserade på skördestadium och TS. Socker och mikromineraler kräver labbanalys.
+          </p>
+        </div>
+
+        <!-- TAB 2: CUSTOM ANALYSIS -->
+        <div id="panelCustom" class="estimator-box hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <label class="field-label" style="margin: 0;">Hur anges värdena på din analysrapport?</label>
+            <div class="btn-group" id="customUnitGroup" style="max-width: 320px;">
+              <button type="button" class="opt-btn active" data-unit="asfed">Per kg foder</button>
+              <button type="button" class="opt-btn" data-unit="ts">Per kg TS</button>
+            </div>
+          </div>
+
+          <div class="custom-grid">
+            <div>
+              <label class="field-label">TS-halt (%)</label>
+              <input type="number" class="input-field cust-input" id="custTs" value="84" min="30" max="95" step="1">
+            </div>
+            <div>
+              <label class="field-label">Energi (MJ)</label>
+              <input type="number" class="input-field cust-input" id="custMj" value="8.0" min="0" max="16" step="0.1">
+            </div>
+            <div>
+              <label class="field-label">SmRp (gram)</label>
+              <input type="number" class="input-field cust-input" id="custSmrp" value="50" min="0" max="250" step="1">
+            </div>
+            <div>
+              <label class="field-label">Kalcium (gram)</label>
+              <input type="number" class="input-field cust-input" id="custCa" value="3.0" min="0" max="30" step="0.1">
+            </div>
+            <div>
+              <label class="field-label">Fosfor (gram)</label>
+              <input type="number" class="input-field cust-input" id="custP" value="1.8" min="0" max="20" step="0.1">
+            </div>
+            <div>
+              <label class="field-label">Magnesium (gram)</label>
+              <input type="number" class="input-field cust-input" id="custMg" value="1.1" min="0" max="15" step="0.1">
+            </div>
+            <div>
+              <label class="field-label">Socker (% av TS)</label>
+              <input type="number" class="input-field cust-input" id="custSugar" value="8.5" min="0" max="35" step="0.5">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARD C: Kraftfoder, Saftfoder & Mineraler -->
+      <section class="card">
+        <div class="card-header">
+          <div class="step-title">
+            <span class="step-badge" style="background: var(--accent);">C</span>
+            <div>
+              <h3 class="card-title">Kraftfoder, Saftfoder & Mineraler</h3>
+              <p style="font-size: 0.77rem; color: var(--text-muted);">Dra i reglagen eller skriv in exakt giva för varje foder</p>
+            </div>
+          </div>
+          <button type="button" class="btn-secondary" id="toggleCustomFeedBtn">+ Skapa eget foder</button>
+        </div>
+
+        <!-- Inline Custom Feed Creator Form -->
+        <div id="customFeedForm" class="custom-feed-form hidden">
+          <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 10px; color: var(--amber-text);">Lägg till ett eget foder eller tillskott (värden per kg foder)</h4>
+          <div class="grid-2" style="margin-bottom: 10px;">
+            <div>
+              <label class="field-label">Namn på fodret</label>
+              <input type="text" class="input-field" id="newFeedName" placeholder="t.ex. Eget Müsli eller Tillskott">
+            </div>
+            <div>
+              <label class="field-label">Enhet vid utfodring</label>
+              <select class="input-field" id="newFeedIsMineral">
+                <option value="false">Kilogram (kg) – Kraftfoder / Saftfoder</option>
+                <option value="true">Gram (g) – Mineralfoder / Tillskott</option>
+              </select>
+            </div>
+          </div>
+          <div class="custom-grid" style="margin-bottom: 12px;">
+            <div>
+              <label class="field-label">Energi (MJ/kg)</label>
+              <input type="number" class="input-field" id="newFeedMj" value="10.0" step="0.1" min="0">
+            </div>
+            <div>
+              <label class="field-label">SmRp (g/kg)</label>
+              <input type="number" class="input-field" id="newFeedSmrp" value="100" step="1" min="0">
+            </div>
+            <div>
+              <label class="field-label">Kalcium (g/kg)</label>
+              <input type="number" class="input-field" id="newFeedCa" value="8.0" step="0.1" min="0">
+            </div>
+            <div>
+              <label class="field-label">Fosfor (g/kg)</label>
+              <input type="number" class="input-field" id="newFeedP" value="4.0" step="0.1" min="0">
+            </div>
+            <div>
+              <label class="field-label">Magnesium (g/kg)</label>
+              <input type="number" class="input-field" id="newFeedMg" value="2.5" step="0.1" min="0">
+            </div>
+            <div>
+              <label class="field-label">Pris (kr/kg)</label>
+              <input type="number" class="input-field" id="newFeedPrice" value="15.0" step="0.5" min="0">
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="saveCustomFeedBtn">Spara & Lägg till i foderstaten</button>
+        </div>
+
+        <!-- Dropdown + Add Button -->
+        <div class="add-feed-bar">
+          <select id="feedSelect" class="feed-select"></select>
+          <button type="button" class="btn-primary" id="addFeedBtn">+ Lägg till foder</button>
+        </div>
+
+        <!-- Quick Add Buttons -->
+        <div class="quick-chips">
+          <span class="chip-label">Snabbval:</span>
+          <button type="button" class="chip-btn" data-quick="lusern-pellets">+ Lusernpellets</button>
+          <button type="button" class="chip-btn" data-quick="betfor">+ Betfor</button>
+          <button type="button" class="chip-btn" data-quick="havre">+ Havre</button>
+          <button type="button" class="chip-btn" data-quick="miner-vit">+ Miner Vit</button>
+          <button type="button" class="chip-btn" data-quick="morot">+ Morötter</button>
+          <button type="button" class="chip-btn" data-quick="apple">+ Äpplen</button>
+        </div>
+
+        <!-- Active Feed Items List -->
+        <div id="feedList" class="feed-list"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer>
+    <strong>Ansvarsfriskrivning:</strong> Foderkalkylatorn är ett beslutsstöd baserat på generella svenska utfodringsrekommendationer (SLU). Uppskattade hövärden är schabloner och ersätter inte en kemisk grovfoderanalys. Rådgör alltid med veterinär eller agronomsakkunnig foderrådgivare vid sjukdom (t.ex. fång/EMS), dräktighet eller unghästuppfödning.
+  </footer>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast">Sparat!</div>
+
+  <!-- Inline Modal for Naming/Creating Horse -->
+  <div id="horseModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="modalTitle" style="font-size: 1.05rem; color: var(--primary); margin-bottom: 10px;">Namnge häst</h3>
+      <input type="text" id="modalInput" class="input-field" placeholder="t.ex. Brunte eller Ponnyn" style="margin-bottom: 14px;">
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn-secondary" id="modalCancelBtn">Avbryt</button>
+        <button type="button" class="btn-primary" id="modalConfirmBtn">Spara</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. PWA MANIFEST & ICON INJECTION
+    // =========================================================
+    (function setupPWA() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1E3A2F"/><text x="50%" y="54%" font-size="290" text-anchor="middle" dominant-baseline="middle">🐴</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      document.getElementById('apple-icon').href = iconUrl;
+
+      const manifest = {
+        name: 'Foderkalkylatorn – Hästfoderstat',
+        short_name: 'Foderkalkyl',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#F5F2EB',
+        theme_color: '#1E3A2F',
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+    })();
+
+    // =========================================================
+    // 2. SWEDISH FEED DATABASE (Concentrates, Minerals & Fresh Produce)
+    // =========================================================
+    const BASE_FEEDS = [
+      { id: 'krafft-groov-125', name: 'Krafft Groov 125', cat: 'Kraftfoder', ts: 0.88, mj: 9.5, smrp: 125, ca: 10.0, p: 5.0, mg: 3.0, nsc: 19, price: 16.5, isMineral: false, def: 0.5, swapTo: 'lusern-pellets' },
+      { id: 'krafft-groov-90', name: 'Krafft Groov 90', cat: 'Kraftfoder', ts: 0.88, mj: 9.0, smrp: 90, ca: 10.0, p: 5.0, mg: 3.0, nsc: 19, price: 15.8, isMineral: false, def: 0.5, swapTo: 'granngarden-pellets' },
+      { id: 'krafft-sport', name: 'Krafft Sport Original', cat: 'Kraftfoder', ts: 0.88, mj: 11.5, smrp: 95, ca: 9.0, p: 5.0, mg: 3.0, nsc: 32, price: 17.5, isMineral: false, def: 0.5, swapTo: 'havre' },
+      { id: 'hippo-lowcarb', name: 'HippoLowCarb Sund', cat: 'Kraftfoder', ts: 0.88, mj: 8.5, smrp: 95, ca: 11.0, p: 4.5, mg: 3.5, nsc: 9, price: 17.0, isMineral: false, def: 0.5, swapTo: 'lusern-pellets' },
+      { id: 'granngarden-pellets', name: 'Granngården Original Pellets', cat: 'Kraftfoder', ts: 0.88, mj: 10.0, smrp: 95, ca: 9.0, p: 4.5, mg: 3.0, nsc: 24, price: 11.5, isMineral: false, def: 0.5 },
+      { id: 'lusern-pellets', name: 'Lusernpellets', cat: 'Grovfoderkomplement', ts: 0.90, mj: 8.5, smrp: 115, ca: 13.0, p: 2.5, mg: 2.0, nsc: 8, price: 14.5, isMineral: false, def: 0.5 },
+      { id: 'lusern-hack', name: 'Lusernhack (Strå)', cat: 'Grovfoderkomplement', ts: 0.90, mj: 8.2, smrp: 110, ca: 13.0, p: 2.4, mg: 2.0, nsc: 8, price: 20.5, isMineral: false, def: 0.5, swapTo: 'lusern-pellets' },
+      { id: 'betfor', name: 'Betfor (torr vikt före blötläggning)', cat: 'Fiber / Energi', ts: 0.90, mj: 11.0, smrp: 60, ca: 8.0, p: 0.8, mg: 2.0, nsc: 22, price: 11.0, isMineral: false, def: 0.3 },
+      { id: 'speedi-beet', name: 'Speedi-Beet (avsockrad betfiber)', cat: 'Fiber / Låg socker', ts: 0.90, mj: 11.2, smrp: 65, ca: 9.0, p: 0.9, mg: 2.0, nsc: 5, price: 18.0, isMineral: false, def: 0.3 },
+      { id: 'havre', name: 'Havre (hel / krossad)', cat: 'Spannmål', ts: 0.87, mj: 10.2, smrp: 85, ca: 1.0, p: 3.2, mg: 1.2, nsc: 46, price: 10.5, isMineral: false, def: 0.5 },
+      { id: 'potatisprotein', name: 'Potatisprotein (koncentrerat)', cat: 'Proteintillskott', ts: 0.90, mj: 13.5, smrp: 620, ca: 1.0, p: 3.0, mg: 1.0, nsc: 4, price: 28.0, isMineral: false, def: 0.15 },
+      { id: 'linfrokaka', name: 'Linfrökaka', cat: 'Proteintillskott', ts: 0.90, mj: 11.5, smrp: 260, ca: 3.5, p: 7.5, mg: 4.5, nsc: 9, price: 19.0, isMineral: false, def: 0.2 },
+      { id: 'rapsolja', name: 'Rapsolja (ren energi)', cat: 'Olja / Energi', ts: 1.00, mj: 33.0, smrp: 0, ca: 0.0, p: 0.0, mg: 0.0, nsc: 0, price: 24.0, isMineral: false, def: 0.1 },
+      { id: 'morot', name: 'Färska morötter', cat: 'Saftfoder & Belöning', ts: 0.12, mj: 1.4, smrp: 8, ca: 0.5, p: 0.4, mg: 0.2, nsc: 6.2, price: 12.0, isMineral: false, def: 0.5, pieceWeightKg: 0.10, pieceName: 'morötter' },
+      { id: 'apple', name: 'Färska äpplen', cat: 'Saftfoder & Belöning', ts: 0.13, mj: 1.6, smrp: 3, ca: 0.1, p: 0.1, mg: 0.1, nsc: 9.9, price: 18.0, isMineral: false, def: 0.3, pieceWeightKg: 0.13, pieceName: 'äpplen' },
+      { id: 'miner-vit', name: 'Krafft Miner Vit (Pellets)', cat: 'Mineralfoder', ts: 0.92, mj: 0.0, smrp: 0, ca: 120.0, p: 30.0, mg: 60.0, nsc: 5, price: 22.0, isMineral: true, def: 0.10 },
+      { id: 'miner-bla', name: 'Krafft Miner Blå (Pellets)', cat: 'Mineralfoder', ts: 0.92, mj: 0.0, smrp: 0, ca: 110.0, p: 55.0, mg: 60.0, nsc: 5, price: 23.0, isMineral: true, def: 0.10 },
+      { id: 'foderkalk', name: 'Foderkalk (Kalciumkarbonat)', cat: 'Ren mineral', ts: 0.98, mj: 0.0, smrp: 0, ca: 360.0, p: 0.0, mg: 5.0, nsc: 0, price: 12.0, isMineral: true, def: 0.03 },
+      { id: 'fosforbalans', name: 'Fosforbalans (Mononatriumfosfat)', cat: 'Ren mineral', ts: 0.98, mj: 0.0, smrp: 0, ca: 0.0, p: 240.0, mg: 0.0, nsc: 0, price: 32.0, isMineral: true, def: 0.03 }
+    ];
+
+    // Hay estimator matrix (values per kg Dry Matter / TS)
+    const HAY_MATRIX = {
+      grass: {
+        early:  { mj: 10.5, smrp: 85,  ca: 3.5, p: 2.5, mg: 1.3, nsc: 12 },
+        normal: { mj: 9.2,  smrp: 55,  ca: 3.0, p: 2.0, mg: 1.1, nsc: 10 },
+        late:   { mj: 7.8,  smrp: 30,  ca: 2.5, p: 1.6, mg: 0.9, nsc: 8 }
+      },
+      clover: {
+        early:  { mj: 10.8, smrp: 115, ca: 7.5, p: 2.7, mg: 1.8, nsc: 11 },
+        normal: { mj: 9.5,  smrp: 80,  ca: 6.5, p: 2.2, mg: 1.5, nsc: 9 },
+        late:   { mj: 8.2,  smrp: 50,  ca: 5.5, p: 1.8, mg: 1.2, nsc: 8 }
+      },
+      meadow: {
+        early:  { mj: 8.8,  smrp: 52,  ca: 5.0, p: 2.0, mg: 1.4, nsc: 11 },
+        normal: { mj: 8.0,  smrp: 35,  ca: 4.5, p: 1.7, mg: 1.2, nsc: 10 },
+        late:   { mj: 7.0,  smrp: 22,  ca: 4.0, p: 1.4, mg: 1.0, nsc: 9 }
+      }
+    };
+
+    // =========================================================
+    // 3. MULTI-HORSE STORAGE STATE
+    // =========================================================
+    const STORAGE_KEY = 'foderkalkyl_v2_data';
+
+    function createDefaultHorse(name) {
+      return {
+        id: 'horse-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        name: name || 'Min Häst',
+        weight: 550,
+        stage: 'adult', // 'adult' | 'senior' | 'pregnant' | 'young'
+        workAdd: 0.25,
+        typeAdd: 0,
+        flags: { laminitis: false, teeth: false, stomach: false },
+        forageKg: 10.0,
+        forageTab: 'estimator',
+        est: { ts: 0.84, harvest: 'normal', grass: 'grass' },
+        custom: { unit: 'asfed', tsPct: 84, mj: 8.0, smrp: 50, ca: 3.0, p: 1.8, mg: 1.1, sugar: 8.5 },
+        ration: [
+          { feedId: 'krafft-groov-125', amountKg: 0.5 },
+          { feedId: 'miner-vit', amountKg: 0.10 }
+        ]
+      };
+    }
+
+    let appStore = {
+      activeHorseId: null,
+      horses: [],
+      customFeeds: []
+    };
+
+    let lastSwapSnapshot = null;
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.horses) && parsed.horses.length > 0) {
+            appStore = parsed;
+            if (!appStore.customFeeds) appStore.customFeeds = [];
+            if (!appStore.horses.find(h => h.id === appStore.activeHorseId)) {
+              appStore.activeHorseId = appStore.horses[0].id;
+            }
+            return;
+          }
+        }
+      } catch (e) { /* fallback to default */ }
+
+      const first = createDefaultHorse('Min Häst');
+      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [] };
+      saveStore();
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore));
+      } catch (e) { /* ignore quota errors */ }
+    }
+
+    function getActiveHorse() {
+      return appStore.horses.find(h => h.id === appStore.activeHorseId) || appStore.horses[0];
+    }
+
+    function getAllFeeds() {
+      return [...appStore.customFeeds, ...BASE_FEEDS];
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // =========================================================
+    // 4. REQUIREMENTS & CALCULATIONS
+    // =========================================================
+    function getRequirements(h) {
+      const maintMj = 0.5 * Math.pow(h.weight, 0.75);
+      let stageMjMult = 0;
+      let targetRatio = 6.0;
+      let caPer100 = 4.0;
+      let pPer100 = 3.0;
+      let mgPer100 = 1.5;
+
+      if (h.stage === 'senior') {
+        stageMjMult = 0.10;
+        targetRatio = 6.8;
+      } else if (h.stage === 'pregnant') {
+        stageMjMult = 0.20;
+        targetRatio = 7.8;
+        caPer100 = 7.2;
+        pPer100 = 5.2;
+      } else if (h.stage === 'young') {
+        stageMjMult = 0.25;
+        targetRatio = 8.2;
+        caPer100 = 7.5;
+        pPer100 = 4.8;
+      }
+
+      const totalMj = maintMj * (1 + h.workAdd + h.typeAdd + stageMjMult);
+      const totalSmrp = totalMj * targetRatio;
+      const mineralMult = 1 + (h.workAdd * 0.25);
+      const minTsPer100 = h.flags.stomach ? 1.8 : 1.5;
+
+      return {
+        mj: totalMj,
+        smrp: totalSmrp,
+        targetRatio,
+        ca: (h.weight / 100) * caPer100 * mineralMult,
+        p: (h.weight / 100) * pPer100 * mineralMult,
+        mg: (h.weight / 100) * mgPer100 * mineralMult,
+        minTsPer100,
+        minTsTotal: (h.weight / 100) * minTsPer100
+      };
+    }
+
+    function getForagePerKg(h) {
+      if (h.forageTab === 'estimator') {
+        const base = HAY_MATRIX[h.est.grass][h.est.harvest];
+        const ts = h.est.ts;
+        return {
+          tsFactor: ts,
+          mj: base.mj * ts,
+          smrp: base.smrp * ts,
+          ca: base.ca * ts,
+          p: base.p * ts,
+          mg: base.mg * ts,
+          nscPctAsFed: base.nsc * ts
+        };
+      } else {
+        const tsFactor = (parseFloat(h.custom.tsPct) || 0) / 100;
+        const mult = h.custom.unit === 'ts' ? tsFactor : 1;
+        const sugarTs = parseFloat(h.custom.sugar) || 0;
+        return {
+          tsFactor,
+          mj: (parseFloat(h.custom.mj) || 0) * mult,
+          smrp: (parseFloat(h.custom.smrp) || 0) * mult,
+          ca: (parseFloat(h.custom.ca) || 0) * mult,
+          p: (parseFloat(h.custom.p) || 0) * mult,
+          mg: (parseFloat(h.custom.mg) || 0) * mult,
+          nscPctAsFed: sugarTs * tsFactor
+        };
+      }
+    }
+
+    // =========================================================
+    // 5. UPDATE ALL RESULTS, INSIGHTS & SWAP SUGGESTIONS
+    // =========================================================
+    function updateAll() {
+      const h = getActiveHorse();
+      const allFeeds = getAllFeeds();
+      const req = getRequirements(h);
+      const fPerKg = getForagePerKg(h);
+
+      // Forage totals (approx 2.20 kr/kg for hay/haylage)
+      const fTs = h.forageKg * fPerKg.tsFactor;
+      const fMj = h.forageKg * fPerKg.mj;
+      const fSmrp = h.forageKg * fPerKg.smrp;
+      const fCa = h.forageKg * fPerKg.ca;
+      const fP = h.forageKg * fPerKg.p;
+      const fMg = h.forageKg * fPerKg.mg;
+      const fNscGrams = h.forageKg * 1000 * (fPerKg.nscPctAsFed / 100);
+      const fCost = h.forageKg * 2.20;
+
+      document.getElementById('forageTsDisplay').textContent = fTs.toFixed(1);
+      if (h.forageTab === 'estimator') {
+        document.getElementById('estMjKg').textContent = fPerKg.mj.toFixed(1);
+        document.getElementById('estSmrpKg').textContent = Math.round(fPerKg.smrp);
+        document.getElementById('estCaKg').textContent = fPerKg.ca.toFixed(1);
+        document.getElementById('estPKg').textContent = fPerKg.p.toFixed(1);
+        document.getElementById('estMgKg').textContent = fPerKg.mg.toFixed(1);
+      }
+
+      // Concentrates, Produce & Minerals totals
+      let cMj = 0, cSmrp = 0, cCa = 0, cP = 0, cMg = 0, cTs = 0, cNscGrams = 0, cCost = 0;
+      let appleKg = 0;
+
+      h.ration.forEach(item => {
+        const feed = allFeeds.find(f => f.id === item.feedId);
+        if (feed) {
+          cMj += item.amountKg * feed.mj;
+          cSmrp += item.amountKg * feed.smrp;
+          cCa += item.amountKg * feed.ca;
+          cP += item.amountKg * feed.p;
+          cMg += item.amountKg * feed.mg;
+          cTs += item.amountKg * (feed.ts || 0.88);
+          cNscGrams += item.amountKg * 1000 * ((feed.nsc || 10) / 100);
+          cCost += item.amountKg * (feed.price || 15);
+          if (feed.id === 'apple') appleKg += item.amountKg;
+        }
+      });
+
+      // Cost display
+      const totalDailyCost = fCost + cCost;
+      document.getElementById('dailyCost').textContent = Math.round(totalDailyCost);
+      document.getElementById('monthlyCost').textContent = Math.round(totalDailyCost * 30);
+
+      // Update 5 Progress Bars
+      renderBar('mj', fMj, cMj, req.mj, 1);
+      renderBar('smrp', fSmrp, cSmrp, req.smrp, 0);
+      renderBar('ca', fCa, cCa, req.ca, 1);
+      renderBar('p', fP, cP, req.p, 1);
+      renderBar('mg', fMg, cMg, req.mg, 1);
+
+      // Ratios
+      const totMj = fMj + cMj;
+      const totSmrp = fSmrp + cSmrp;
+      const totCa = fCa + cCa;
+      const totP = fP + cP;
+      const totTs = fTs + cTs;
+
+      const smrpMj = totMj > 0 ? totSmrp / totMj : 0;
+      const caP = totP > 0 ? totCa / totP : 0;
+      const ts100 = (fTs / h.weight) * 100;
+      const nscPctOfTs = totTs > 0 ? ((fNscGrams + cNscGrams) / (totTs * 1000)) * 100 : 0;
+
+      // Card 1: SmRp/MJ
+      const cardSmrpMj = document.getElementById('card-smrp-mj');
+      document.getElementById('val-smrp-mj').textContent = smrpMj.toFixed(1);
+      document.getElementById('hint-smrp-mj').textContent = `Mål: ≥ ${req.targetRatio.toFixed(1)}`;
+      cardSmrpMj.className = smrpMj >= req.targetRatio - 0.1 ? 'ratio-card status-ok' : 'ratio-card status-warn';
+
+      // Card 2: Ca/P
+      const cardCaP = document.getElementById('card-ca-p');
+      document.getElementById('val-ca-p').textContent = caP.toFixed(2);
+      if (caP >= 1.15 && caP <= 2.2) {
+        cardCaP.className = 'ratio-card status-ok';
+        document.getElementById('hint-ca-p').textContent = 'Bra (1,2–1,8)';
+      } else if (caP < 1.15) {
+        cardCaP.className = 'ratio-card status-bad';
+        document.getElementById('hint-ca-p').textContent = 'För låg!';
+      } else {
+        cardCaP.className = 'ratio-card status-warn';
+        document.getElementById('hint-ca-p').textContent = 'Hög (> 2,2)';
+      }
+
+      // Card 3: TS/100kg
+      const cardTs = document.getElementById('card-ts');
+      document.getElementById('val-ts').textContent = ts100.toFixed(2) + ' kg';
+      if (ts100 >= req.minTsPer100) {
+        cardTs.className = 'ratio-card status-ok';
+        document.getElementById('hint-ts').textContent = `Trygg (≥ ${req.minTsPer100})`;
+      } else {
+        cardTs.className = 'ratio-card status-bad';
+        document.getElementById('hint-ts').textContent = `Under ${req.minTsPer100} kg!`;
+      }
+
+      // Card 4: NSC (Shown when Laminitis/EMS flag active)
+      const ratioGrid = document.getElementById('ratioGrid');
+      const cardNsc = document.getElementById('card-nsc');
+      if (h.flags.laminitis) {
+        ratioGrid.classList.add('has-nsc');
+        cardNsc.classList.remove('hidden');
+        document.getElementById('val-nsc').textContent = nscPctOfTs.toFixed(1) + '%';
+        if (nscPctOfTs <= 10.0) {
+          cardNsc.className = 'ratio-card status-ok';
+          document.getElementById('hint-nsc').textContent = 'Trygg (≤ 10%)';
+        } else {
+          cardNsc.className = 'ratio-card status-bad';
+          document.getElementById('hint-nsc').textContent = 'För högt socker!';
+        }
+      } else {
+        ratioGrid.classList.remove('has-nsc');
+        cardNsc.classList.add('hidden');
+      }
+
+      // Smart Swap Check
+      evaluateSwapSuggestion(h, allFeeds);
+
+      // Insight Box
+      const box = document.getElementById('insightBox');
+      const mjPct = (totMj / req.mj) * 100;
+      const smrpPct = (totSmrp / req.smrp) * 100;
+
+      if (h.flags.laminitis && h.forageTab === 'estimator') {
+        box.className = 'insight-box bad';
+        box.innerHTML = `<strong>Fång / EMS-varning:</strong> Du använder uppskattade hövärden. Vid fång måste sockerhalten vara labbanalyserad – fyll i din analys under "Jag har analys".`;
+      } else if (h.flags.laminitis && nscPctOfTs > 10.0) {
+        box.className = 'insight-box bad';
+        box.innerHTML = `<strong>För högt socker + stärkelse (${nscPctOfTs.toFixed(1)}%):</strong> Minska spannmål, äpplen/morötter eller byt till <em>Speedi-Beet</em> och <em>Lusernpellets</em>.`;
+      } else if (appleKg > 1.5) {
+        box.className = 'insight-box bad';
+        box.innerHTML = `<strong>Kolikrisk – Mycket äpplen (${appleKg.toFixed(1)} kg):</strong> Stora mängder fallfrukt kan störa grovtarmens bakterieflora. Håll äpplen under 1,5 kg/dag.`;
+      } else if (h.flags.teeth && h.forageKg > 6) {
+        box.className = 'insight-box warn';
+        box.innerHTML = `<strong>Dåliga tänder:</strong> Hästen kan ha svårt att tugga ${h.forageKg} kg stråfoder. Ersätt del av höet med uppblött <em>Lusernpellets</em> och <em>Speedi-Beet/Betfor</em>.`;
+      } else if (ts100 < req.minTsPer100) {
+        box.className = 'insight-box bad';
+        box.innerHTML = `<strong>Varning – För lite grovfoder:</strong> Hästen får ${ts100.toFixed(2)} kg TS/100 kg kroppsvikt. Öka grovfodret till minst ${(req.minTsTotal / fPerKg.tsFactor).toFixed(1)} kg för maghälsan.`;
+      } else if (caP < 1.15) {
+        box.className = 'insight-box bad';
+        box.innerHTML = `<strong>Mineralobalans:</strong> Ca/P-kvoten är under 1,15. Lägg till <em>Lusernpellets</em>, <em>Miner Vit</em> eller <em>Foderkalk</em>.`;
+      } else if (mjPct < 92) {
+        box.className = 'insight-box warn';
+        box.innerHTML = `<strong>Energiunderskott (${Math.round(mjPct)}%):</strong> Öka grovfodergivan eller lägg till kraftfoder/rapsolja för att täcka energibehovet.`;
+      } else if (smrpMj < req.targetRatio - 0.1 || smrpPct < 92) {
+        box.className = 'insight-box warn';
+        box.innerHTML = `<strong>Låg proteinhalt (Kvot ${smrpMj.toFixed(1)}, mål ${req.targetRatio.toFixed(1)}):</strong> Komplettera med <em>Lusernpellets</em>, <em>Krafft Groov 125</em> eller <em>Potatisprotein</em>.`;
+      } else if (mjPct > 118) {
+        box.className = 'insight-box warn';
+        box.innerHTML = `<strong>Energiöverskott (${Math.round(mjPct)}%):</strong> Hästen får mer energi än beräknat behov – minska kraftfodret om hästen lätt lägger på hullet.`;
+      } else {
+        box.className = 'insight-box ok';
+        box.innerHTML = `<strong>Välbalanserad foderstat för ${h.name}!</strong> Energi, protein, mineraler och grovfodermängd ligger inom rekommenderade värden.`;
+      }
+
+      saveStore();
+    }
+
+    function evaluateSwapSuggestion(h, allFeeds) {
+      const banner = document.getElementById('swapBanner');
+      const textEl = document.getElementById('swapText');
+      const applyBtn = document.getElementById('applySwapBtn');
+      const undoBtn = document.getElementById('undoSwapBtn');
+
+      if (lastSwapSnapshot) {
+        banner.classList.remove('hidden');
+        applyBtn.classList.add('hidden');
+        undoBtn.classList.remove('hidden');
+        return;
+      }
+
+      // Find first feed in ration with a cheaper equivalent that respects laminitis flag
+      let candidateIdx = -1;
+      let targetFeed = null;
+      let sourceFeed = null;
+
+      for (let i = 0; i < h.ration.length; i++) {
+        const item = h.ration[i];
+        if (item.amountKg < 0.2) continue;
+        const f = allFeeds.find(x => x.id === item.feedId);
+        if (f && f.swapTo) {
+          const alt = allFeeds.find(x => x.id === f.swapTo);
+          if (alt && alt.price < f.price) {
+            if (h.flags.laminitis && alt.nsc > 10) continue;
+            candidateIdx = i;
+            sourceFeed = f;
+            targetFeed = alt;
+            break;
+          }
+        }
+      }
+
+      if (candidateIdx !== -1 && sourceFeed && targetFeed) {
+        const curKg = h.ration[candidateIdx].amountKg;
+        const monthlySave = Math.round((sourceFeed.price - targetFeed.price) * curKg * 30);
+        if (monthlySave >= 15) {
+          banner.classList.remove('hidden');
+          applyBtn.classList.remove('hidden');
+          undoBtn.classList.add('hidden');
+          textEl.innerHTML = `💡 <strong>Spara ca ${monthlySave} kr/mån:</strong> Byt ut <strong>${curKg.toFixed(1)} kg ${sourceFeed.name}</strong> mot likvärdigt <strong>${targetFeed.name}</strong>.`;
+          applyBtn.onclick = () => {
+            lastSwapSnapshot = JSON.parse(JSON.stringify(h.ration));
+            const existingAlt = h.ration.findIndex(r => r.feedId === targetFeed.id);
+            if (existingAlt !== -1 && existingAlt !== candidateIdx) {
+              h.ration[existingAlt].amountKg = Number((h.ration[existingAlt].amountKg + curKg).toFixed(2));
+              h.ration.splice(candidateIdx, 1);
+            } else {
+              h.ration[candidateIdx].feedId = targetFeed.id;
+            }
+            textEl.innerHTML = `✅ <strong>Byte genomfört!</strong> Du sparar ca ${monthlySave} kr/mån med ${targetFeed.name}.`;
+            renderRationList();
+            updateAll();
+          };
+          return;
+        }
+      }
+
+      banner.classList.add('hidden');
+    }
+
+    function renderBar(key, fVal, cVal, reqVal, dec) {
+      const tot = fVal + cVal;
+      const pct = reqVal > 0 ? Math.round((tot / reqVal) * 100) : 0;
+
+      document.getElementById(`tot-${key}`).textContent = tot.toFixed(dec);
+      document.getElementById(`req-${key}`).textContent = reqVal.toFixed(dec);
+
+      const badge = document.getElementById(`pct-${key}`);
+      badge.textContent = pct + '%';
+      if (pct < 92) badge.className = 'pct-badge pct-low';
+      else if (pct <= 118) badge.className = 'pct-badge pct-ok';
+      else badge.className = 'pct-badge pct-high';
+
+      const fWidth = reqVal > 0 ? Math.min(100, (fVal / reqVal) * 75) : 0;
+      const cWidth = reqVal > 0 ? Math.min(100 - fWidth, (cVal / reqVal) * 75) : 0;
+
+      document.getElementById(`bar-${key}-f`).style.width = fWidth + '%';
+      document.getElementById(`bar-${key}-c`).style.width = cWidth + '%';
+    }
+
+    // =========================================================
+    // 6. RENDER FEED LIST, DROPDOWN & HORSE SYNC
+    // =========================================================
+    function populateSelect() {
+      const sel = document.getElementById('feedSelect');
+      sel.innerHTML = '';
+      getAllFeeds().forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f.id;
+        opt.textContent = `${f.name} (${f.mj} MJ, ${f.smrp}g SmRp, ${f.ca}g Ca/kg)`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function getPieceText(feed, amountKg) {
+      if (!feed.pieceWeightKg || amountKg <= 0) return '';
+      const count = Math.round(amountKg / feed.pieceWeightKg);
+      return `<span class="piece-hint">≈ ${count} ${feed.pieceName}</span>`;
+    }
+
+    function getFeedWarningText(feed, amountKg, h) {
+      if (h.flags.laminitis && (feed.nsc || 0) > 10) {
+        return `⚠️ Hög socker/stärkelsehalt (${feed.nsc}%) – olämpligt vid Fång/EMS.`;
+      }
+      if (h.flags.laminitis && (feed.id === 'morot' || feed.id === 'apple') && amountKg > 0) {
+        return `⚠️ Fång/EMS aktivt: Undvik färsk frukt och rotfrukter på grund av sockerinnehållet.`;
+      }
+      if (feed.id === 'apple' && amountKg > 1.5) {
+        return `⚠️ Kolikrisk: Över 1,5 kg äpplen/dag kan ge jäsning och störningar i grovtarmen.`;
+      }
+      return '';
+    }
+
+    function renderRationList() {
+      const h = getActiveHorse();
+      const allFeeds = getAllFeeds();
+      const list = document.getElementById('feedList');
+      list.innerHTML = '';
+
+      if (h.ration.length === 0) {
+        list.innerHTML = `<div style="padding: 20px; text-align: center; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-muted); font-size: 0.85rem;">Inga kraftfoder, saftfoder eller mineraler tillagda. Välj i listan ovan eller klicka på ett snabbval!</div>`;
+        return;
+      }
+
+      h.ration.forEach((item, idx) => {
+        const feed = allFeeds.find(f => f.id === item.feedId);
+        if (!feed) return;
+
+        const isMin = feed.isMineral;
+        const maxVal = isMin ? 300 : 4.0;
+        const stepVal = isMin ? 10 : 0.1;
+        const displayVal = isMin ? Math.round(item.amountKg * 1000) : Number(item.amountKg.toFixed(2));
+        const unitText = isMin ? 'g/dag' : 'kg/dag';
+        const pieceHtml = getPieceText(feed, item.amountKg);
+        const warnText = getFeedWarningText(feed, item.amountKg, h);
+
+        const card = document.createElement('div');
+        card.className = warnText ? 'feed-item risk-item' : 'feed-item';
+        card.innerHTML = `
+          <div class="feed-item-top">
+            <div>
+              <div>
+                <span class="feed-name">${feed.name}</span>
+                <span class="feed-tag">${feed.cat}</span>
+                <span id="piece-${idx}">${pieceHtml}</span>
+              </div>
+              <div class="feed-contrib" id="contrib-${idx}">
+                Ger: <strong>${(item.amountKg * feed.mj).toFixed(1)}</strong> MJ •
+                <strong>${Math.round(item.amountKg * feed.smrp)}</strong> g SmRp •
+                <strong>${(item.amountKg * feed.ca).toFixed(1)}</strong> g Ca •
+                <strong>${(item.amountKg * feed.p).toFixed(1)}</strong> g P
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="stepper-controls">
+                <button type="button" class="step-btn feed-minus" data-idx="${idx}">−</button>
+                <div class="num-input-wrap">
+                  <input type="number" class="feed-num" data-idx="${idx}" min="0" max="${maxVal}" step="${stepVal}" value="${displayVal}">
+                  <span class="num-unit">${unitText}</span>
+                </div>
+                <button type="button" class="step-btn feed-plus" data-idx="${idx}">+</button>
+              </div>
+              <button type="button" class="btn-remove feed-del" data-idx="${idx}" title="Ta bort">Ta bort</button>
+            </div>
+          </div>
+          <input type="range" class="amber-slider feed-range" data-idx="${idx}" min="0" max="${maxVal}" step="${stepVal}" value="${displayVal}">
+          <div id="warn-${idx}" class="feed-warn-note ${warnText ? '' : 'hidden'}">${warnText}</div>
+        `;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll('.feed-range').forEach(slider => {
+        slider.addEventListener('input', e => {
+          lastSwapSnapshot = null;
+          const idx = parseInt(e.target.dataset.idx, 10);
+          syncFeedAmount(idx, parseFloat(e.target.value) || 0, true);
+        });
+      });
+
+      list.querySelectorAll('.feed-num').forEach(inp => {
+        inp.addEventListener('input', e => {
+          lastSwapSnapshot = null;
+          const idx = parseInt(e.target.dataset.idx, 10);
+          syncFeedAmount(idx, parseFloat(e.target.value) || 0, false);
+        });
+      });
+
+      list.querySelectorAll('.feed-minus').forEach(btn => {
+        btn.addEventListener('click', e => {
+          lastSwapSnapshot = null;
+          const idx = parseInt(e.currentTarget.dataset.idx, 10);
+          const feed = allFeeds.find(f => f.id === h.ration[idx].feedId);
+          const curDisplay = feed.isMineral ? Math.round(h.ration[idx].amountKg * 1000) : h.ration[idx].amountKg;
+          const step = feed.isMineral ? 10 : 0.1;
+          syncFeedAmount(idx, Math.max(0, Number((curDisplay - step).toFixed(2))), true);
+        });
+      });
+
+      list.querySelectorAll('.feed-plus').forEach(btn => {
+        btn.addEventListener('click', e => {
+          lastSwapSnapshot = null;
+          const idx = parseInt(e.currentTarget.dataset.idx, 10);
+          const feed = allFeeds.find(f => f.id === h.ration[idx].feedId);
+          const curDisplay = feed.isMineral ? Math.round(h.ration[idx].amountKg * 1000) : h.ration[idx].amountKg;
+          const step = feed.isMineral ? 10 : 0.1;
+          syncFeedAmount(idx, Number((curDisplay + step).toFixed(2)), true);
+        });
+      });
+
+      list.querySelectorAll('.feed-del').forEach(btn => {
+        btn.addEventListener('click', e => {
+          lastSwapSnapshot = null;
+          const idx = parseInt(e.currentTarget.dataset.idx, 10);
+          h.ration.splice(idx, 1);
+          renderRationList();
+          updateAll();
+        });
+      });
+    }
+
+    function syncFeedAmount(idx, displayVal, updateNumField) {
+      const h = getActiveHorse();
+      const feed = getAllFeeds().find(f => f.id === h.ration[idx].feedId);
+      if (!feed) return;
+      const safeVal = Math.max(0, displayVal);
+      h.ration[idx].amountKg = feed.isMineral ? safeVal / 1000 : safeVal;
+
+      const card = document.getElementById('feedList').children[idx];
+      if (card) {
+        card.querySelector('.feed-range').value = safeVal;
+        if (updateNumField) {
+          card.querySelector('.feed-num').value = feed.isMineral ? Math.round(safeVal) : Number(safeVal.toFixed(2));
+        }
+        const kg = h.ration[idx].amountKg;
+        document.getElementById(`piece-${idx}`).innerHTML = getPieceText(feed, kg);
+        document.getElementById(`contrib-${idx}`).innerHTML = `
+          Ger: <strong>${(kg * feed.mj).toFixed(1)}</strong> MJ •
+          <strong>${Math.round(kg * feed.smrp)}</strong> g SmRp •
+          <strong>${(kg * feed.ca).toFixed(1)}</strong> g Ca •
+          <strong>${(kg * feed.p).toFixed(1)}</strong> g P
+        `;
+        const warnText = getFeedWarningText(feed, kg, h);
+        const warnEl = document.getElementById(`warn-${idx}`);
+        if (warnText) {
+          card.classList.add('risk-item');
+          warnEl.textContent = warnText;
+          warnEl.classList.remove('hidden');
+        } else {
+          card.classList.remove('risk-item');
+          warnEl.classList.add('hidden');
+        }
+      }
+      updateAll();
+    }
+
+    function addFeedById(id) {
+      lastSwapSnapshot = null;
+      const h = getActiveHorse();
+      const feed = getAllFeeds().find(f => f.id === id);
+      if (!feed) return;
+      const existingIdx = h.ration.findIndex(r => r.feedId === id);
+      if (existingIdx !== -1) {
+        const curDisplay = feed.isMineral ? Math.round(h.ration[existingIdx].amountKg * 1000) : h.ration[existingIdx].amountKg;
+        const bump = feed.isMineral ? 25 : 0.2;
+        syncFeedAmount(existingIdx, Number((curDisplay + bump).toFixed(2)), true);
+      } else {
+        h.ration.push({ feedId: id, amountKg: feed.def });
+        renderRationList();
+        updateAll();
+      }
+    }
+
+    function syncControlsFromHorse() {
+      const h = getActiveHorse();
+
+      // Horse dropdown
+      const hSel = document.getElementById('horseProfileSelect');
+      hSel.innerHTML = '';
+      appStore.horses.forEach(horse => {
+        const opt = document.createElement('option');
+        opt.value = horse.id;
+        opt.textContent = `🐴 ${horse.name} (${horse.weight} kg)`;
+        if (horse.id === h.id) opt.selected = true;
+        hSel.appendChild(opt);
+      });
+
+      // Weight
+      document.getElementById('weightSlider').value = Math.min(800, Math.max(300, h.weight));
+      document.getElementById('weightInput').value = h.weight;
+
+      // Active buttons
+      setActiveBtn('stageGroup', 'stage', h.stage);
+      setActiveBtn('workGroup', 'val', String(h.workAdd));
+      setActiveBtn('typeGroup', 'val', String(h.typeAdd));
+
+      // Health flags
+      document.querySelectorAll('#healthFlags .flag-btn').forEach(btn => {
+        const flag = btn.dataset.flag;
+        btn.classList.toggle('active', !!h.flags[flag]);
+      });
+
+      // Forage
+      document.getElementById('forageSlider').value = Math.min(20, h.forageKg);
+      document.getElementById('forageInput').value = h.forageKg;
+
+      const tabEst = document.getElementById('tabEstimator');
+      const tabCust = document.getElementById('tabCustom');
+      const panelEst = document.getElementById('panelEstimator');
+      const panelCust = document.getElementById('panelCustom');
+      if (h.forageTab === 'estimator') {
+        tabEst.classList.add('active');
+        tabCust.classList.remove('active');
+        panelEst.classList.remove('hidden');
+        panelCust.classList.add('hidden');
+      } else {
+        tabCust.classList.add('active');
+        tabEst.classList.remove('active');
+        panelCust.classList.remove('hidden');
+        panelEst.classList.add('hidden');
+      }
+
+      setActiveBtn('estTsGroup', 'ts', String(h.est.ts));
+      setActiveBtn('estHarvestGroup', 'harvest', h.est.harvest);
+      setActiveBtn('estGrassGroup', 'grass', h.est.grass);
+
+      setActiveBtn('customUnitGroup', 'unit', h.custom.unit);
+      document.getElementById('custTs').value = h.custom.tsPct;
+      document.getElementById('custMj').value = h.custom.mj;
+      document.getElementById('custSmrp').value = h.custom.smrp;
+      document.getElementById('custCa').value = h.custom.ca;
+      document.getElementById('custP').value = h.custom.p;
+      document.getElementById('custMg').value = h.custom.mg;
+      document.getElementById('custSugar').value = h.custom.sugar ?? 8.5;
+
+      renderRationList();
+      updateAll();
+    }
+
+    function setActiveBtn(groupId, dataAttr, val) {
+      document.querySelectorAll(`#${groupId} .opt-btn`).forEach(btn => {
+        const matches = parseFloat(btn.dataset[dataAttr]) == parseFloat(val)
+          ? !isNaN(parseFloat(val))
+          : btn.dataset[dataAttr] === val;
+        btn.classList.toggle('active', matches);
+      });
+    }
+
+    // =========================================================
+    // 7. EVENT LISTENERS & MODAL
+    // =========================================================
+    function setupOptionGroup(containerId, callback) {
+      const container = document.getElementById(containerId);
+      container.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          callback(btn);
+          updateAll();
+        });
+      });
+    }
+
+    function openNameModal(title, initialVal, onSave) {
+      const modal = document.getElementById('horseModal');
+      const input = document.getElementById('modalInput');
+      document.getElementById('modalTitle').textContent = title;
+      input.value = initialVal;
+      modal.classList.remove('hidden');
+      input.focus();
+
+      const confirmHandler = () => {
+        const clean = input.value.trim();
+        if (clean) onSave(clean);
+        cleanup();
+      };
+      const cancelHandler = () => cleanup();
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        document.getElementById('modalConfirmBtn').removeEventListener('click', confirmHandler);
+        document.getElementById('modalCancelBtn').removeEventListener('click', cancelHandler);
+      };
+
+      document.getElementById('modalConfirmBtn').addEventListener('click', confirmHandler);
+      document.getElementById('modalCancelBtn').addEventListener('click', cancelHandler);
+    }
+
+    function initEvents() {
+      // Multi-horse controls
+      document.getElementById('horseProfileSelect').addEventListener('change', e => {
+        lastSwapSnapshot = null;
+        appStore.activeHorseId = e.target.value;
+        saveStore();
+        syncControlsFromHorse();
+      });
+
+      document.getElementById('renameHorseBtn').addEventListener('click', () => {
+        const h = getActiveHorse();
+        openNameModal('Byt namn på hästprofil', h.name, newName => {
+          h.name = newName;
+          saveStore();
+          syncControlsFromHorse();
+          showToast('Namn uppdaterat!');
+        });
+      });
+
+      document.getElementById('newHorseBtn').addEventListener('click', () => {
+        openNameModal('Skapa ny hästprofil', '', newName => {
+          lastSwapSnapshot = null;
+          const nh = createDefaultHorse(newName);
+          appStore.horses.push(nh);
+          appStore.activeHorseId = nh.id;
+          saveStore();
+          syncControlsFromHorse();
+          showToast(`${newName} skapad!`);
+        });
+      });
+
+      document.getElementById('deleteHorseBtn').addEventListener('click', () => {
+        if (appStore.horses.length <= 1) {
+          showToast('Du måste ha minst en hästprofil kvar.');
+          return;
+        }
+        const idx = appStore.horses.findIndex(h => h.id === appStore.activeHorseId);
+        if (idx !== -1) {
+          appStore.horses.splice(idx, 1);
+          appStore.activeHorseId = appStore.horses[0].id;
+          saveStore();
+          syncControlsFromHorse();
+          showToast('Hästprofil borttagen');
+        }
+      });
+
+      // Undo swap button
+      document.getElementById('undoSwapBtn').addEventListener('click', () => {
+        if (lastSwapSnapshot) {
+          getActiveHorse().ration = lastSwapSnapshot;
+          lastSwapSnapshot = null;
+          renderRationList();
+          updateAll();
+          showToast('Återställde ursprungligt foder');
+        }
+      });
+
+      // Copy Summary to Clipboard (iFrame safe)
+      document.getElementById('copySummaryBtn').addEventListener('click', () => {
+        const h = getActiveHorse();
+        const allFeeds = getAllFeeds();
+        const lines = [
+          `FODERSTAT – ${h.name.toUpperCase()} (${h.weight} kg)`,
+          `----------------------------------------`,
+          `Grovfoder: ${h.forageKg} kg/dag (${document.getElementById('forageTsDisplay').textContent} kg TS)`
+        ];
+        h.ration.forEach(r => {
+          const f = allFeeds.find(x => x.id === r.feedId);
+          if (f) {
+            const amt = f.isMineral ? `${Math.round(r.amountKg * 1000)} g` : `${r.amountKg.toFixed(2)} kg`;
+            lines.push(`• ${f.name}: ${amt}/dag`);
+          }
+        });
+        lines.push(`----------------------------------------`);
+        lines.push(`Energi: ${document.getElementById('tot-mj').textContent}/${document.getElementById('req-mj').textContent} MJ (${document.getElementById('pct-mj').textContent})`);
+        lines.push(`SmRp: ${document.getElementById('tot-smrp').textContent}/${document.getElementById('req-smrp').textContent} g (${document.getElementById('pct-smrp').textContent})`);
+        lines.push(`Kvot SmRp/MJ: ${document.getElementById('val-smrp-mj').textContent} | Kvot Ca/P: ${document.getElementById('val-ca-p').textContent}`);
+        lines.push(`Kostnad: ca ${document.getElementById('dailyCost').textContent} kr/dag`);
+
+        const ta = document.createElement('textarea');
+        ta.value = lines.join('\n');
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Foderstat kopierad till urklipp!');
+      });
+
+      // Weight slider & input
+      const wSlider = document.getElementById('weightSlider');
+      const wInput = document.getElementById('weightInput');
+      wSlider.addEventListener('input', e => {
+        const h = getActiveHorse();
+        h.weight = parseInt(e.target.value, 10) || 550;
+        wInput.value = h.weight;
+        updateAll();
+        syncHorseDropdownLabel();
+      });
+      wInput.addEventListener('input', e => {
+        const h = getActiveHorse();
+        const val = Math.max(200, Math.min(950, parseInt(e.target.value, 10) || 550));
+        h.weight = val;
+        wSlider.value = Math.min(800, Math.max(300, val));
+        updateAll();
+        syncHorseDropdownLabel();
+      });
+
+      // Stage, Work & Type groups
+      setupOptionGroup('stageGroup', btn => { getActiveHorse().stage = btn.dataset.stage; });
+      setupOptionGroup('workGroup', btn => { getActiveHorse().workAdd = parseFloat(btn.dataset.val); });
+      setupOptionGroup('typeGroup', btn => { getActiveHorse().typeAdd = parseFloat(btn.dataset.val); });
+
+      // Health flags
+      document.querySelectorAll('#healthFlags .flag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const h = getActiveHorse();
+          const flag = btn.dataset.flag;
+          h.flags[flag] = !h.flags[flag];
+          btn.classList.toggle('active', h.flags[flag]);
+          renderRationList();
+          updateAll();
+        });
+      });
+
+      // Forage slider, number input, +/- buttons
+      const fSlider = document.getElementById('forageSlider');
+      const fInput = document.getElementById('forageInput');
+      const setForage = val => {
+        const h = getActiveHorse();
+        const clamped = Math.max(0, Math.min(25, Number(val) || 0));
+        h.forageKg = clamped;
+        fSlider.value = Math.min(20, clamped);
+        fInput.value = clamped;
+        updateAll();
+      };
+      fSlider.addEventListener('input', e => setForage(parseFloat(e.target.value)));
+      fInput.addEventListener('input', e => setForage(parseFloat(e.target.value)));
+      document.getElementById('forageMinusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg - 0.5));
+      document.getElementById('foragePlusBtn').addEventListener('click', () => setForage(getActiveHorse().forageKg + 0.5));
+
+      // Forage Tabs
+      const tabEst = document.getElementById('tabEstimator');
+      const tabCust = document.getElementById('tabCustom');
+      const panelEst = document.getElementById('panelEstimator');
+      const panelCust = document.getElementById('panelCustom');
+
+      tabEst.addEventListener('click', () => {
+        getActiveHorse().forageTab = 'estimator';
+        tabEst.classList.add('active');
+        tabCust.classList.remove('active');
+        panelEst.classList.remove('hidden');
+        panelCust.classList.add('hidden');
+        updateAll();
+      });
+
+      tabCust.addEventListener('click', () => {
+        getActiveHorse().forageTab = 'custom';
+        tabCust.classList.add('active');
+        tabEst.classList.remove('active');
+        panelCust.classList.remove('hidden');
+        panelEst.classList.add('hidden');
+        updateAll();
+      });
+
+      // Estimator buttons
+      setupOptionGroup('estTsGroup', btn => { getActiveHorse().est.ts = parseFloat(btn.dataset.ts); });
+      setupOptionGroup('estHarvestGroup', btn => { getActiveHorse().est.harvest = btn.dataset.harvest; });
+      setupOptionGroup('estGrassGroup', btn => { getActiveHorse().est.grass = btn.dataset.grass; });
+
+      // Custom Analysis inputs
+      setupOptionGroup('customUnitGroup', btn => { getActiveHorse().custom.unit = btn.dataset.unit; });
+      document.querySelectorAll('.cust-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const c = getActiveHorse().custom;
+          c.tsPct = document.getElementById('custTs').value;
+          c.mj = document.getElementById('custMj').value;
+          c.smrp = document.getElementById('custSmrp').value;
+          c.ca = document.getElementById('custCa').value;
+          c.p = document.getElementById('custP').value;
+          c.mg = document.getElementById('custMg').value;
+          c.sugar = document.getElementById('custSugar').value;
+          updateAll();
+        });
+      });
+
+      // Add Feed Dropdown & Quick Chips
+      document.getElementById('addFeedBtn').addEventListener('click', () => {
+        addFeedById(document.getElementById('feedSelect').value);
+      });
+      document.querySelectorAll('.chip-btn').forEach(chip => {
+        chip.addEventListener('click', () => addFeedById(chip.dataset.quick));
+      });
+
+      // Custom Feed Form Toggle & Save
+      const customForm = document.getElementById('customFeedForm');
+      document.getElementById('toggleCustomFeedBtn').addEventListener('click', () => {
+        customForm.classList.toggle('hidden');
+      });
+
+      document.getElementById('saveCustomFeedBtn').addEventListener('click', () => {
+        const nameInput = document.getElementById('newFeedName');
+        const name = nameInput.value.trim() || 'Eget foder';
+        const isMineral = document.getElementById('newFeedIsMineral').value === 'true';
+        const newId = 'custom-' + Date.now();
+
+        appStore.customFeeds.unshift({
+          id: newId,
+          name: name,
+          cat: 'Eget foder',
+          ts: 0.90,
+          mj: parseFloat(document.getElementById('newFeedMj').value) || 0,
+          smrp: parseFloat(document.getElementById('newFeedSmrp').value) || 0,
+          ca: parseFloat(document.getElementById('newFeedCa').value) || 0,
+          p: parseFloat(document.getElementById('newFeedP').value) || 0,
+          mg: parseFloat(document.getElementById('newFeedMg').value) || 0,
+          nsc: 10,
+          price: parseFloat(document.getElementById('newFeedPrice').value) || 15,
+          isMineral: isMineral,
+          def: isMineral ? 0.05 : 0.5
+        });
+
+        nameInput.value = '';
+        customForm.classList.add('hidden');
+        populateSelect();
+        addFeedById(newId);
+        showToast(`${name} sparat!`);
+      });
+    }
+
+    function syncHorseDropdownLabel() {
+      const h = getActiveHorse();
+      const sel = document.getElementById('horseProfileSelect');
+      const opt = Array.from(sel.options).find(o => o.value === h.id);
+      if (opt) opt.textContent = `🐴 ${h.name} (${h.weight} kg)`;
+    }
+
+    // Boot
+    loadStore();
+    populateSelect();
+    initEvents();
+    syncControlsFromHorse();
+  </script>
+</body>
+</html>
