@@ -2,6 +2,7 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8">
+  <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1E3A2F">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -42,6 +43,51 @@
       --radius-sm: 6px;
       --shadow-sm: 0 2px 6px rgba(30, 58, 47, 0.05);
       --shadow-md: 0 6px 18px rgba(30, 58, 47, 0.08);
+      --surface: #FFFFFF;
+      --on-primary: #FFFFFF;
+      --chrome: var(--primary);
+      --primary-border: #C6D8CE;
+      --primary-soft-hover: #D6E6DD;
+      --red-hover: #FEE2E2;
+      --orange-bg: #FFEDD5;
+      --orange-text: #9A3412;
+      --orange-border: #FED7AA;
+      --gauge-track: #E7E3D8;
+      --gauge-zone: #BFE8D4;
+    }
+
+    /* Dark theme: follows the phone's setting */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page: #111714;
+        --bg-card: #1A231F;
+        --bg-subtle: #212C27;
+        --bg-muted: #2A3731;
+        --border-light: #2E3C36;
+        --border-strong: #4A5B53;
+        --primary: #8FD6B2;
+        --primary-hover: #AFE6C9;
+        --primary-soft: #1F3A2E;
+        --primary-border: #2F5645;
+        --primary-soft-hover: #28493B;
+        --accent: #F59E0B;
+        --accent-soft: #3A2D0D;
+        --text-main: #E8EDEA;
+        --text-muted: #A9B5AF;
+        --green-bg: #12372B; --green-border: #1F6B4F; --green-text: #86E3BB;
+        --amber-bg: #3A2E0C; --amber-border: #7A5E12; --amber-text: #F6CB62;
+        --red-bg: #3D1717; --red-border: #7F2A2A; --red-text: #FCA5A5;
+        --blue-bg: #14263F; --blue-border: #2C4A7A; --blue-text: #9CC0F7;
+        --orange-bg: #3B2210; --orange-text: #FDBA74; --orange-border: #7C4A1D;
+        --red-hover: #4A1D1D;
+        --surface: #1A231F;
+        --on-primary: #0F1F18;
+        --chrome: #16251E;
+        --gauge-track: #33413A;
+        --gauge-zone: #1F5A43;
+        --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+      }
     }
 
     * {
@@ -61,7 +107,7 @@
 
     /* Header & Profile Bar */
     header {
-      background-color: var(--primary);
+      background-color: var(--chrome);
       color: #FFFFFF;
       padding: 12px 18px;
       position: sticky;
@@ -112,7 +158,7 @@
     }
 
     .brand p {
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       color: #CBD5D0;
     }
 
@@ -129,7 +175,7 @@
     }
 
     .horse-select {
-      background: #FFFFFF;
+      background: var(--surface);
       color: var(--primary);
       border: none;
       border-radius: 6px;
@@ -221,7 +267,7 @@
     .btn-copy-summary {
       background: var(--primary-soft);
       color: var(--primary);
-      border: 1px solid #C6D8CE;
+      border: 1px solid var(--primary-border);
       border-radius: 7px;
       padding: 6px 10px;
       font-size: 0.76rem;
@@ -231,7 +277,7 @@
     }
 
     .btn-copy-summary:hover {
-      background: #D6E6DD;
+      background: var(--primary-soft-hover);
     }
 
     /* Cost Strip */
@@ -287,9 +333,9 @@
     }
 
     .btn-undo-swap {
-      background: #FFFFFF;
-      color: #1E40AF;
-      border: 1px solid #93C5FD;
+      background: var(--surface);
+      color: var(--blue-text);
+      border: 1px solid var(--blue-border);
       border-radius: 6px;
       padding: 6px 11px;
       font-size: 0.76rem;
@@ -300,7 +346,7 @@
     .legend {
       display: flex;
       gap: 14px;
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
       margin-bottom: 12px;
       padding-bottom: 9px;
@@ -353,7 +399,7 @@
     }
 
     .pct-badge {
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       font-weight: 700;
       padding: 2px 6px;
       border-radius: 5px;
@@ -361,7 +407,7 @@
 
     .pct-ok { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
     .pct-low { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
-    .pct-high { background: #FFEDD5; color: #9A3412; border: 1px solid #FED7AA; }
+    .pct-high { background: var(--orange-bg); color: var(--orange-text); border: 1px solid var(--orange-border); }
 
     .bar-track {
       position: relative;
@@ -454,7 +500,7 @@
     }
 
     .ratio-title {
-      font-size: 0.69rem;
+      font-size: 0.75rem;
       font-weight: 700;
       opacity: 0.88;
     }
@@ -466,7 +512,7 @@
     }
 
     .ratio-hint {
-      font-size: 0.65rem;
+      font-size: 0.75rem;
       font-weight: 600;
     }
 
@@ -494,7 +540,7 @@
 
     .workspace-header {
       background: var(--primary-soft);
-      border: 1px solid #C6D8CE;
+      border: 1px solid var(--primary-border);
       border-radius: var(--radius-lg);
       padding: 14px 18px;
       display: flex;
@@ -544,7 +590,7 @@
       height: 28px;
       border-radius: 8px;
       background: var(--primary);
-      color: #FFFFFF;
+      color: var(--on-primary);
       font-weight: 700;
       font-size: 0.85rem;
       display: flex;
@@ -579,7 +625,7 @@
       height: 24px;
       border-radius: 50%;
       background: var(--accent);
-      border: 3px solid #FFFFFF;
+      border: 3px solid var(--surface);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
       cursor: grab;
       transition: transform 0.1s;
@@ -595,7 +641,7 @@
       height: 24px;
       border-radius: 50%;
       background: var(--accent);
-      border: 3px solid #FFFFFF;
+      border: 3px solid var(--surface);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
       cursor: grab;
     }
@@ -684,13 +730,13 @@
 
     .opt-btn.active {
       background: var(--primary);
-      color: #FFFFFF;
+      color: var(--on-primary);
       border-color: var(--primary);
     }
 
     .opt-btn small {
       display: block;
-      font-size: 0.67rem;
+      font-size: 0.75rem;
       font-weight: 400;
       opacity: 0.88;
     }
@@ -730,7 +776,7 @@
     /* Big Forage Hero Box */
     .forage-hero {
       background: var(--primary-soft);
-      border: 1px solid #C6D8CE;
+      border: 1px solid var(--primary-border);
       border-radius: var(--radius-md);
       padding: 16px;
       margin-bottom: 16px;
@@ -756,7 +802,7 @@
       height: 34px;
       border-radius: 8px;
       border: 1px solid var(--border-strong);
-      background: #FFFFFF;
+      background: var(--surface);
       font-size: 1.1rem;
       font-weight: 700;
       color: var(--primary);
@@ -792,7 +838,7 @@
     }
 
     .tab-btn.active {
-      background: #FFFFFF;
+      background: var(--surface);
       color: var(--primary);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -808,7 +854,7 @@
     }
 
     .est-summary-pill {
-      background: #FFFFFF;
+      background: var(--surface);
       border: 1px solid var(--border-light);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
@@ -838,7 +884,7 @@
       border-radius: var(--radius-sm);
       font-size: 0.88rem;
       font-weight: 600;
-      background: #FFFFFF;
+      background: var(--surface);
     }
 
     /* Feed Add Bar */
@@ -859,7 +905,7 @@
       padding: 9px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
-      background: #FFFFFF;
+      background: var(--surface);
       font-size: 0.86rem;
       font-weight: 600;
       color: var(--text-main);
@@ -867,7 +913,7 @@
 
     .btn-primary {
       background: var(--primary);
-      color: #FFFFFF;
+      color: var(--on-primary);
       border: none;
       padding: 9px 16px;
       border-radius: var(--radius-sm);
@@ -881,7 +927,7 @@
     }
 
     .btn-secondary {
-      background: #FFFFFF;
+      background: var(--surface);
       color: var(--primary);
       border: 1px solid var(--primary);
       padding: 8px 13px;
@@ -938,7 +984,7 @@
       border-left: 5px solid var(--accent);
       border-radius: var(--radius-md);
       padding: 14px 16px;
-      background: #FFFFFF;
+      background: var(--surface);
     }
 
     .feed-item.risk-item {
@@ -964,7 +1010,7 @@
 
     .feed-tag {
       display: inline-block;
-      font-size: 0.69rem;
+      font-size: 0.75rem;
       font-weight: 600;
       background: var(--bg-muted);
       color: var(--text-muted);
@@ -975,7 +1021,7 @@
 
     .piece-hint {
       display: inline-block;
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       font-weight: 700;
       color: var(--primary);
       background: var(--primary-soft);
@@ -1012,7 +1058,7 @@
     }
 
     .btn-remove:hover {
-      background: #FEE2E2;
+      background: var(--red-hover);
     }
 
     /* Custom Feed Inline Form */
@@ -1041,7 +1087,7 @@
       bottom: 20px;
       right: 20px;
       background: var(--primary);
-      color: #FFFFFF;
+      color: var(--on-primary);
       padding: 11px 16px;
       border-radius: var(--radius-md);
       font-size: 0.84rem;
@@ -1070,7 +1116,7 @@
     }
 
     .modal-box {
-      background: #FFFFFF;
+      background: var(--surface);
       border-radius: var(--radius-lg);
       padding: 20px;
       width: 100%;
@@ -1088,7 +1134,7 @@
       z-index: 50;
       gap: 6px;
       padding: 6px 10px;
-      background: var(--primary);
+      background: var(--chrome);
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
       cursor: pointer;
     }
@@ -1105,7 +1151,7 @@
       line-height: 1.15;
     }
 
-    .mini-cell small { font-size: 0.62rem; font-weight: 600; opacity: 0.85; }
+    .mini-cell small { font-size: 0.7rem; font-weight: 600; opacity: 0.85; }
     .mini-cell b { font-size: 0.86rem; font-weight: 800; }
     .mini-cell.mini-bad { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
     .mini-cell.mini-cost { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.25); }
@@ -1161,11 +1207,11 @@
     .custom-feed-row:first-of-type { border-top: none; }
     .custom-feed-row-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
     .custom-feed-row-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-    .custom-feed-share-hint { margin-top: 8px; font-size: 0.72rem; color: var(--text-muted); }
+    .custom-feed-share-hint { margin-top: 8px; font-size: 0.75rem; color: var(--text-muted); }
 
     .feed-guide {
       margin-top: 6px;
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
     }
 
@@ -1197,7 +1243,7 @@
     }
 
     .feeds-info {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
       margin: 0 0 10px;
     }
@@ -1252,7 +1298,7 @@
     }
 
     .forage-price-hint {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
       margin-top: 4px;
     }
@@ -1269,6 +1315,44 @@
       .num-input-wrap input[type="number"] { width: 48px; }
       .stepper-controls { gap: 4px; }
     }
+
+    /* ---------- Section headings, explanations, empty state ---------- */
+    .card { border-radius: 18px; }
+    .step-badge {
+      width: 36px; height: 36px; border-radius: 12px; font-size: 1rem; font-weight: 800;
+      background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border);
+    }
+    .card-title { font-size: 1.12rem; font-weight: 800; }
+
+    .sc-action { margin-top: 10px; }
+    .sc-action .sc-suggest { width: 100%; min-height: 44px; font-size: 0.9rem; }
+
+    .sc-explain { margin-top: 10px; border-top: 1px solid var(--border-light); padding-top: 4px; }
+    .sc-explain > summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--primary); padding: 8px 2px; min-height: 40px; display: flex; align-items: center; gap: 8px; list-style: none; }
+    .sc-explain > summary::-webkit-details-marker { display: none; }
+    .sc-explain > summary::before { content: 'ⓘ'; font-size: 1.05rem; }
+    .sc-explain dl { font-size: 0.82rem; line-height: 1.45; color: var(--text-muted); }
+    .sc-explain dt { font-weight: 800; color: var(--text-main); margin-top: 8px; }
+    .sc-explain dd { margin: 0; }
+
+    .feed-empty { text-align: center; padding: 22px 16px; border: 1px dashed var(--border-strong); border-radius: 18px; background: var(--bg-subtle); }
+    .feed-empty-ico { font-size: 2rem; }
+    .feed-empty-title { font-weight: 800; margin-top: 4px; }
+    .feed-empty-text { font-size: 0.84rem; color: var(--text-muted); margin: 4px 0 12px; }
+    .feed-empty-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Dark theme details that variables alone don't cover */
+    @media (prefers-color-scheme: dark) {
+      .g-unit { fill: var(--text-muted); }
+      body { color-scheme: dark; }
+    }
+    .g-track { stroke: var(--gauge-track); }
+    .g-zone { stroke: var(--gauge-zone); }
+    .g-marker { stroke: var(--text-main); }
+    .g-unit { fill: var(--text-muted); }
+    .sc-gauge-num.g-ok { fill: var(--green-text); }
+    .sc-gauge-num.g-low { fill: var(--amber-text); }
+    .sc-gauge-num.g-high { fill: var(--orange-text); }
 
     /* ---------- Status card ---------- */
     .cost-strip { display: none; }
@@ -1297,15 +1381,15 @@
     .sc-title { font-size: 1.1rem; font-weight: 800; line-height: 1.15; }
     .sc-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; overflow-wrap: anywhere; }
 
-    .sc-cost { margin-left: auto; text-align: right; font-size: 0.72rem; color: var(--text-muted); line-height: 1.2; flex: none; }
+    .sc-cost { margin-left: auto; text-align: right; font-size: 0.75rem; color: var(--text-muted); line-height: 1.2; flex: none; }
     .sc-cost strong { display: block; font-size: 1.05rem; color: var(--text-main); }
-    .sc-cost small { font-size: 0.68rem; }
+    .sc-cost small { font-size: 0.75rem; }
 
     .sc-gauges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .sc-gauge { text-align: center; min-width: 0; }
     .sc-gauge svg { width: 100%; height: auto; display: block; }
-    .sc-gauge-label { font-size: 0.72rem; font-weight: 700; margin-top: -4px; }
-    .sc-gauge-state { font-size: 0.64rem; color: var(--text-muted); }
+    .sc-gauge-label { font-size: 0.82rem; font-weight: 700; margin-top: -4px; }
+    .sc-gauge-state { font-size: 0.78rem; color: var(--text-muted); }
     .sc-gauge-num { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
     .sc-todo { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -1325,7 +1409,7 @@
     .sc-ratios { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 
     .sc-pill {
-      font-size: 0.74rem; font-weight: 700; padding: 5px 10px;
+      font-size: 0.75rem; font-weight: 700; padding: 5px 10px;
       border-radius: 999px; border: 1px solid; display: inline-flex; gap: 5px; align-items: center;
     }
 
@@ -1352,7 +1436,7 @@
     .feed-item.risk-item {
       border-color: var(--amber-border);
       border-left: 1px solid var(--amber-border);
-      background: #FFFFFF;
+      background: var(--surface);
       box-shadow: 0 0 0 2px var(--amber-bg);
     }
 
@@ -1365,7 +1449,7 @@
 
     .feed-titles { min-width: 0; }
     .feed-name { font-size: 0.98rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-    .feed-cat { font-size: 0.72rem; color: var(--text-muted); }
+    .feed-cat { font-size: 0.8rem; color: var(--text-muted); }
 
     .feed-more {
       margin-left: auto; flex: none; width: 40px; height: 40px; font-size: 1.05rem;
@@ -1401,7 +1485,7 @@
     .amount-wrap .num-unit { font-size: 0.95rem; font-weight: 700; }
 
     .feed-chips { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; min-height: 6px; margin-top: 4px; }
-    .feed-chips .piece-hint { margin-left: 0; font-size: 0.72rem; padding: 3px 9px; }
+    .feed-chips .piece-hint { margin-left: 0; font-size: 0.75rem; padding: 3px 9px; }
 
     .feed-item .feed-range { margin: 8px 0 2px; }
 
@@ -1481,7 +1565,20 @@
         </div>
         <div class="sc-gauges" id="scGauges"></div>
         <div class="sc-todo" id="scTodo"></div>
+        <div class="sc-action" id="scAction"></div>
         <div class="sc-ratios" id="scRatios"></div>
+        <details class="sc-explain">
+          <summary>Vad betyder värdena?</summary>
+          <dl>
+            <dt>Mätarna</dt><dd>Visar hur väl foderstaten täcker hästens behov för en dag. Strecket är 100 %, den ljusgröna delen är målområdet.</dd>
+            <dt>Energi (MJ)</dt><dd>Hur mycket energi hästen får, i megajoule. För lite ger magrare häst, för mycket ger övervikt.</dd>
+            <dt>Protein (SmRp)</dt><dd>Smältbart råprotein: den del av proteinet hästen faktiskt kan ta upp. Lite över behovet är inte farligt.</dd>
+            <dt>Kalcium och fosfor (Ca, P)</dt><dd>Mineraler till skelett och muskler. Hö ger redan mycket, så de ligger ofta över 100 %.</dd>
+            <dt>Ca/P</dt><dd>Förhållandet mellan kalcium och fosfor. Det bör ligga mellan 1,2 och 2,0.</dd>
+            <dt>SmRp/MJ</dt><dd>Hur mycket protein foderstaten har i förhållande till energin.</dd>
+            <dt>TS (torrsubstans)</dt><dd>Fodrets vikt utan vatten. Grovfodret bör ge minst 1,5 kg TS per 100 kg kroppsvikt för att hålla magen frisk.</dd>
+          </dl>
+        </details>
       </div>
 
       <!-- Daily & Monthly Cost Strip (shown in the status card instead; kept for the totals) -->
@@ -1657,7 +1754,7 @@
             </div>
           </div>
           <input type="range" id="weightSlider" min="300" max="800" step="10" value="550">
-          <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
             <span>300 kg (Ponny)</span>
             <span>550 kg (Ridponny/Halvblod)</span>
             <span>800 kg (Tung häst)</span>
@@ -1732,7 +1829,7 @@
             <button type="button" class="step-btn" id="foragePlusBtn" title="Öka 0,5 kg" aria-label="Öka">+</button>
           </div>
           <input type="range" id="forageSlider" min="0" max="20" step="0.5" value="10">
-          <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--primary); margin-top: 5px; font-weight: 600;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--primary); margin-top: 5px; font-weight: 600;">
             <span>0 kg</span>
             <span>5 kg</span>
             <span>10 kg</span>
@@ -1741,7 +1838,7 @@
           </div>
           <div class="forage-price-row">
             <label class="field-label" for="foragePriceInput" style="margin: 0;">Pris på grovfodret</label>
-            <div class="num-input-wrap" style="background: #FFFFFF;">
+            <div class="num-input-wrap" style="background: var(--surface);">
               <input type="number" id="foragePriceInput" min="0" max="50" step="0.1" value="2.2">
               <span class="num-unit">kr/kg</span>
             </div>
@@ -1794,7 +1891,7 @@
               <strong id="estMgKg">0.9</strong> g Mg
             </span>
           </div>
-          <p style="font-size: 0.74rem; color: var(--amber-text);">
+          <p style="font-size: 0.75rem; color: var(--amber-text);">
             OBS: Schablonvärden baserade på skördestadium och TS. Socker och mikromineraler kräver labbanalys.
           </p>
         </div>
@@ -1846,7 +1943,7 @@
       <section class="card">
         <div class="card-header">
           <div class="step-title">
-            <span class="step-badge" style="background: var(--accent);">C</span>
+            <span class="step-badge">C</span>
             <div>
               <h3 class="card-title">Kraftfoder, Saftfoder & Mineraler</h3>
               <p style="font-size: 0.77rem; color: var(--text-muted);">Dra i reglagen eller skriv in exakt giva för varje foder</p>
@@ -1913,7 +2010,7 @@
               <input type="number" class="input-field" id="newFeedMaxKg" value="" placeholder="t.ex. 0,5" step="0.05" min="0" max="5">
             </div>
           </div>
-          <p style="font-size: 0.74rem; color: var(--amber-text); margin-bottom: 12px;">
+          <p style="font-size: 0.75rem; color: var(--amber-text); margin-bottom: 12px;">
             Saknar du socker/stärkelse på förpackningen? Låt 10 stå kvar som försiktigt värde. Det är viktigast vid fång/EMS.
           </p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -1950,7 +2047,7 @@
 
         <!-- Suggest a ration (hay + chosen feeds) -->
         <div class="suggest-row">
-          <button type="button" class="btn-primary" id="suggestBtn">🧮 Föreslå giva</button>
+          <button type="button" class="btn-secondary" id="suggestBtn">🧮 Föreslå giva</button>
           <span class="chip-label">räknar ut hö + dina valda foder</span>
         </div>
         <div id="suggestBox" class="suggest-box hidden" role="status"></div>
@@ -2360,7 +2457,7 @@
       if (pct < 92) return ['low', 'För lite'];
       if (pct <= 118) return ['ok', 'I balans'];
       if (pct <= upper) return ['ok', 'Täckt'];
-      return ['high', key === 'mj' ? 'För mycket' : 'Mycket'];
+      return ['high', 'Högt'];
     }
 
     function polar(cx, cy, r, deg) {
@@ -2382,20 +2479,21 @@
       const [tx1, ty1] = polar(cx, cy, r - 8, degAt(100)), [tx2, ty2] = polar(cx, cy, r + 8, degAt(100));
       const value = pct > 0 ? arcPath(cx, cy, r, GAUGE.start, Math.max(GAUGE.start + 2, degAt(pct))) : '';
       return `<svg viewBox="0 0 100 88" role="img" aria-label="${GAUGE_LABELS[key]} ${Math.round(pct)} procent av behovet">
-        <path d="${arcPath(cx, cy, r, GAUGE.start, GAUGE.start + GAUGE.sweep)}" fill="none" stroke="#E7E3D8" stroke-width="9" stroke-linecap="round"/>
-        <path d="${arcPath(cx, cy, r, degAt(92), degAt(upper))}" fill="none" stroke="#BFE8D4" stroke-width="9"/>
+        <path d="${arcPath(cx, cy, r, GAUGE.start, GAUGE.start + GAUGE.sweep)}" fill="none" class="g-track" stroke-width="9" stroke-linecap="round"/>
+        <path d="${arcPath(cx, cy, r, degAt(92), degAt(upper))}" fill="none" class="g-zone" stroke-width="9"/>
         ${value ? `<path d="${value}" fill="none" stroke="${col[0]}" stroke-width="9" stroke-linecap="round"/>` : ''}
-        <line x1="${tx1.toFixed(2)}" y1="${ty1.toFixed(2)}" x2="${tx2.toFixed(2)}" y2="${ty2.toFixed(2)}" stroke="#1C2421" stroke-width="2.2" stroke-linecap="round"/>
-        <text x="50" y="58" text-anchor="middle" class="sc-gauge-num" fill="${col[1]}">${Math.round(pct)}</text>
-        <text x="50" y="70" text-anchor="middle" font-size="9" font-weight="700" fill="#5C6662">%</text>
+        <line x1="${tx1.toFixed(2)}" y1="${ty1.toFixed(2)}" x2="${tx2.toFixed(2)}" y2="${ty2.toFixed(2)}" class="g-marker" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="50" y="58" text-anchor="middle" class="sc-gauge-num g-${state}">${Math.round(pct)}</text>
+        <text x="50" y="70" text-anchor="middle" font-size="9" font-weight="700" class="g-unit">%</text>
       </svg>`;
     }
 
     function renderStatus({ h, box, pct, caP, totalDailyCost }) {
       const keys = ['mj', 'smrp', 'ca', 'p'];
       document.getElementById('scGauges').innerHTML = keys.map(k => {
-        const [, label] = gaugeState(k, pct[k]);
-        return `<div class="sc-gauge">${gaugeSvg(k, pct[k])}<div class="sc-gauge-label">${GAUGE_LABELS[k]}</div><div class="sc-gauge-state">${label}</div></div>`;
+        const [st, label] = gaugeState(k, pct[k]);
+        const sym = st === 'ok' ? '✓' : st === 'low' ? '↓' : '↑';
+        return `<div class="sc-gauge">${gaugeSvg(k, pct[k])}<div class="sc-gauge-label">${GAUGE_LABELS[k]}</div><div class="sc-gauge-state"><span aria-hidden="true">${sym}</span> ${label}</div></div>`;
       }).join('');
 
       // What to do: the main message from the insight chain, plus anything the gauges show that it doesn't mention
@@ -2423,6 +2521,8 @@
         `<div class="sc-item sc-item-${it.cls}"><span class="sc-sym" aria-hidden="true">${symbol[it.cls]}</span><span>${it.html}</span></div>`).join('');
 
       const issues = items.filter(it => it.cls === 'warn' || it.cls === 'bad').length;
+      document.getElementById('scAction').innerHTML = issues > 0 && h.ration.length > 0
+        ? '<button type="button" class="btn-secondary sc-suggest" id="scSuggestBtn">🧮 Föreslå giva</button>' : '';
       const hasBad = items.some(it => it.cls === 'bad');
       const level = issues === 0 ? 'ok' : (hasBad || issues >= 3) ? 'bad' : 'warn';
       document.getElementById('statusCard').className = `sc-card sc-${level}`;
@@ -3263,7 +3363,8 @@
       list.innerHTML = '';
 
       if (h.ration.length === 0) {
-        list.innerHTML = `<div style="padding: 20px; text-align: center; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-muted); font-size: 0.85rem;">Inga kraftfoder, saftfoder eller mineraler tillagda. Välj i listan ovan eller klicka på ett snabbval!</div>`;
+        list.innerHTML = `<div class="feed-empty"><div class="feed-empty-ico" aria-hidden="true">🥣</div><div class="feed-empty-title">Inga foder tillagda ännu</div><div class="feed-empty-text">Hö räknas redan med ovan. Lägg till kraftfoder, saftfoder eller mineraler här.</div><div class="feed-empty-actions"><button type="button" class="chip-btn" data-empty-add="lusern-pellets">+ Lusernpellets</button><button type="button" class="chip-btn" data-empty-add="havre">+ Havre</button><button type="button" class="chip-btn" data-empty-add="miner-vit">+ Miner Vit</button></div></div>`;
+        list.querySelectorAll('[data-empty-add]').forEach(b => b.addEventListener('click', () => addFeedById(b.dataset.emptyAdd)));
         return;
       }
 
@@ -3769,6 +3870,11 @@
 
       // Suggest a ration
       document.getElementById('suggestBtn').addEventListener('click', showSuggestion);
+      document.getElementById('scAction').addEventListener('click', e => {
+        if (!e.target.closest('#scSuggestBtn')) return;
+        showSuggestion();
+        document.getElementById('suggestBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
       document.getElementById('suggestBox').addEventListener('click', e => {
         const action = e.target.dataset && e.target.dataset.suggest;
         if (action === 'apply') applySuggestion();
