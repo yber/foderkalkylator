@@ -8,6 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Foderkalkyl">
+  <script>
+    // Apply a saved light/dark choice before first paint
+    try {
+      var savedTheme = localStorage.getItem('foderkalkyl_theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) { /* storage unavailable: follow the system */ }
+  </script>
   <title>Foderkalkylatorn – Smart Hästfoderstat</title>
   <link id="pwa-manifest" rel="manifest" href="">
   <link id="apple-icon" rel="apple-touch-icon" href="">
@@ -56,9 +63,9 @@
       --gauge-zone: #BFE8D4;
     }
 
-    /* Dark theme: follows the phone's setting */
+    /* Dark theme. Auto follows the phone's setting; the header button can force light or dark. */
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg-page: #111714;
         --bg-card: #1A231F;
         --bg-subtle: #212C27;
@@ -89,6 +96,40 @@
         --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
       }
     }
+
+    :root[data-theme="dark"] {
+      --bg-page: #111714;
+      --bg-card: #1A231F;
+      --bg-subtle: #212C27;
+      --bg-muted: #2A3731;
+      --border-light: #2E3C36;
+      --border-strong: #4A5B53;
+      --primary: #8FD6B2;
+      --primary-hover: #AFE6C9;
+      --primary-soft: #1F3A2E;
+      --primary-border: #2F5645;
+      --primary-soft-hover: #28493B;
+      --accent: #F59E0B;
+      --accent-soft: #3A2D0D;
+      --text-main: #E8EDEA;
+      --text-muted: #A9B5AF;
+      --green-bg: #12372B; --green-border: #1F6B4F; --green-text: #86E3BB;
+      --amber-bg: #3A2E0C; --amber-border: #7A5E12; --amber-text: #F6CB62;
+      --red-bg: #3D1717; --red-border: #7F2A2A; --red-text: #FCA5A5;
+      --blue-bg: #14263F; --blue-border: #2C4A7A; --blue-text: #9CC0F7;
+      --orange-bg: #3B2210; --orange-text: #FDBA74; --orange-border: #7C4A1D;
+      --red-hover: #4A1D1D;
+      --surface: #1A231F;
+      --on-primary: #0F1F18;
+      --chrome: #16251E;
+      --gauge-track: #33413A;
+      --gauge-zone: #1F5A43;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
 
     * {
       box-sizing: border-box;
@@ -1341,11 +1382,6 @@
     .feed-empty-text { font-size: 0.84rem; color: var(--text-muted); margin: 4px 0 12px; }
     .feed-empty-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Dark theme details that variables alone don't cover */
-    @media (prefers-color-scheme: dark) {
-      .g-unit { fill: var(--text-muted); }
-      body { color-scheme: dark; }
-    }
     .g-track { stroke: var(--gauge-track); }
     .g-zone { stroke: var(--gauge-zone); }
     .g-marker { stroke: var(--text-main); }
@@ -1523,6 +1559,7 @@
       </div>
 
       <div class="horse-bar">
+        <button type="button" class="hdr-btn" id="themeBtn" title="Byt färgtema" aria-label="Färgtema: Auto. Tryck för att byta.">🌓 Auto</button>
         <select id="horseProfileSelect" class="horse-select" title="Välj hästprofil"></select>
         <button type="button" class="hdr-btn" id="renameHorseBtn" title="Byt namn på aktiv häst">✏️ Byt namn</button>
         <button type="button" class="hdr-btn" id="newHorseBtn" title="Skapa ny hästprofil">+ Ny häst</button>
@@ -4179,6 +4216,31 @@
       new IntersectionObserver(([e]) => {
         mini.classList.toggle('show', !e.isIntersecting && e.boundingClientRect.top < 0);
       }).observe(panel);
+    })();
+
+    // Light / dark / auto (follow the phone). The choice is kept on this device only.
+    (function setupTheme() {
+      const KEY = 'foderkalkyl_theme';
+      const btn = document.getElementById('themeBtn');
+      const LABELS = { auto: ['🌓', 'Auto', 'följer telefonens inställning'], light: ['☀️', 'Ljust', 'alltid ljust'], dark: ['🌙', 'Mörkt', 'alltid mörkt'] };
+      const read = () => {
+        try { const t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : 'auto'; } catch (e) { return 'auto'; }
+      };
+      const show = theme => {
+        const [icon, name, desc] = LABELS[theme];
+        btn.textContent = `${icon} ${name}`;
+        btn.title = `Färgtema: ${name} (${desc}). Tryck för att byta.`;
+        btn.setAttribute('aria-label', `Färgtema: ${name}, ${desc}. Tryck för att byta.`);
+      };
+      const apply = theme => {
+        const root = document.documentElement;
+        if (theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
+        try { if (theme === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, theme); } catch (e) { /* keep the choice for this visit only */ }
+        show(theme);
+      };
+      const ORDER = ['auto', 'light', 'dark'];
+      btn.addEventListener('click', () => apply(ORDER[(ORDER.indexOf(read()) + 1) % ORDER.length]));
+      show(read());
     })();
 
     // Boot
