@@ -1160,7 +1160,8 @@
 
     .custom-feed-row:first-of-type { border-top: none; }
     .custom-feed-row-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-    .custom-feed-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .custom-feed-row-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .custom-feed-share-hint { margin-top: 8px; font-size: 0.72rem; color: var(--text-muted); }
 
     .feed-guide {
       margin-top: 6px;
@@ -1755,6 +1756,7 @@
         <div id="customFeedManage" class="custom-feed-manage hidden">
           <h4 class="custom-feed-manage-title">Dina egna foder</h4>
           <div id="customFeedList"></div>
+          <p class="custom-feed-share-hint">Vill du att ett foder ska finnas för alla? Tryck <strong>Föreslå</strong>. Då öppnas ett färdigt ärende på GitHub som du kontrollerar och skickar in. Det kräver ett GitHub-konto, och ärendet blir offentligt. Fodret läggs till i den gemensamma listan först när det har granskats.</p>
         </div>
 
         <!-- Dropdown + Add Button -->
@@ -3541,6 +3543,67 @@
         cancelEditBtn.classList.add('hidden');
       }
 
+      // Opens a prefilled GitHub issue with the feed's values, ready to be added to feeds.json
+      const SUGGEST_ISSUE_URL = 'https://github.com/yber/foderkalkylator/issues/new';
+
+      function slugifyFeedId(name) {
+        const s = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+          .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        return s || 'nytt-foder';
+      }
+
+      function buildFeedIssueUrl(feed) {
+        const num = v => String(Number(v.toFixed(3))).replace('.', ',');
+        const entry = {
+          id: slugifyFeedId(feed.name),
+          name: feed.name,
+          cat: feed.isMineral ? 'Mineralfoder' : 'Kraftfoder',
+          ts: feed.ts, mj: feed.mj, smrp: feed.smrp, ca: feed.ca, p: feed.p, mg: feed.mg,
+          nsc: feed.nsc, price: feed.price, isMineral: !!feed.isMineral, def: feed.def
+        };
+        if (feed.kgPerDl) entry.kgPerDl = feed.kgPerDl;
+        if (feed.guide && (feed.guide.min || feed.guide.max)) {
+          entry.guide = { src: 'tillverkarens rekommendation (fyll i källa)' };
+          if (feed.guide.min) entry.guide.min = feed.guide.min;
+          if (feed.guide.max) entry.guide.max = feed.guide.max;
+        }
+        const lines = [
+          '## Förslag på foder till den gemensamma listan',
+          '',
+          `**Foder:** ${feed.name}`,
+          '',
+          '| Värde per kg foder | |',
+          '|---|---|',
+          `| Energi (MJ) | ${num(feed.mj)} |`,
+          `| Smältbart råprotein (g) | ${num(feed.smrp)} |`,
+          `| Kalcium (g) | ${num(feed.ca)} |`,
+          `| Fosfor (g) | ${num(feed.p)} |`,
+          `| Magnesium (g) | ${num(feed.mg)} |`,
+          `| Torrsubstans | ${num(feed.ts * 100)} % |`,
+          `| Socker + stärkelse | ${num(feed.nsc)} % |`,
+          `| Pris (kr/kg) | ${num(feed.price)} |`,
+          `| Utfodras i | ${feed.isMineral ? 'gram (mineralfoder)' : 'kilo'} |`,
+          '',
+          '**Vikt per dl:** ' + (feed.kgPerDl ? `${Math.round(feed.kgPerDl * 1000)} g` : 'okänd'),
+          '**Riktvärde per 100 kg kroppsvikt:** ' + (feed.guide && (feed.guide.min || feed.guide.max)
+            ? `${feed.guide.min ? 'minst ' + num(feed.guide.min) + ' ' : ''}${feed.guide.max ? 'högst ' + num(feed.guide.max) + ' ' : ''}kg/dag`
+            : 'saknas'),
+          '',
+          '**Kontrollerat mot förpackningen:** ja / nej (stryk det som inte stämmer)',
+          '**Butik eller länk till produkten:** (fyll i)',
+          '',
+          '<details><summary>Post att lägga in i feeds.json</summary>',
+          '',
+          '```json',
+          JSON.stringify(entry, null, 2),
+          '```',
+          '',
+          '</details>'
+        ];
+        const params = new URLSearchParams({ title: `Föreslå foder: ${feed.name}`, body: lines.join('\n') });
+        return `${SUGGEST_ISSUE_URL}?${params.toString()}`;
+      }
+
       function renderCustomFeedList() {
         const box = document.getElementById('customFeedManage');
         const list = document.getElementById('customFeedList');
@@ -3598,7 +3661,17 @@
             showToast('Fodret är borttaget');
           });
 
-          actions.append(edit, del);
+          const share = document.createElement('button');
+          share.type = 'button';
+          share.className = 'btn-secondary';
+          share.textContent = 'Föreslå';
+          share.title = 'Föreslå fodret till den gemensamma listan via ett GitHub-ärende';
+          share.addEventListener('click', () => {
+            window.open(buildFeedIssueUrl(f), '_blank', 'noopener');
+            showToast('Öppnar GitHub – kontrollera uppgifterna och skicka in');
+          });
+
+          actions.append(edit, share, del);
           row.append(name, actions);
           list.appendChild(row);
         });
