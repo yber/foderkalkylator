@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0E5A6B">
+  <meta name="theme-color" content="#1E3A2F">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Foderkalkyl">
@@ -14,7 +14,7 @@
       var savedTheme = localStorage.getItem('foderkalkyl_theme');
       if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
       var savedPalette = localStorage.getItem('foderkalkyl_palette');
-      if (/^(skog|plommon|marin|salvia)$/.test(savedPalette)) document.documentElement.setAttribute('data-palette', savedPalette);
+      if (/^(hav|plommon|marin|salvia)$/.test(savedPalette)) document.documentElement.setAttribute('data-palette', savedPalette);
     } catch (e) { /* storage unavailable: follow the system */ }
   </script>
   <title>Foderkalkylatorn – Smart Hästfoderstat</title>
@@ -22,19 +22,19 @@
   <link id="apple-icon" rel="apple-touch-icon" href="">
   <style>
     :root {
-      --bg-page: #EEF4F5;
+      --bg-page: #F5F2EB;
       --bg-card: #FFFFFF;
-      --bg-subtle: #F6FAFA;
-      --bg-muted: #E2ECEE;
-      --border-light: #D5E3E6;
-      --border-strong: #B2C8CD;
-      --primary: #0E5A6B;
-      --primary-hover: #0A4452;
-      --primary-soft: #DDEEF1;
-      --accent: #F26B4F;
-      --accent-soft: #FDE6E0;
-      --text-main: #1A2A2E;
-      --text-muted: #55666B;
+      --bg-subtle: #FAF8F4;
+      --bg-muted: #EFECE4;
+      --border-light: #E2DDD2;
+      --border-strong: #C9C1B0;
+      --primary: #1E3A2F;
+      --primary-hover: #152921;
+      --primary-soft: #E8F0EC;
+      --accent: #D97706;
+      --accent-soft: #FEF3C7;
+      --text-main: #1C2421;
+      --text-muted: #5C6662;
       --green-bg: #ECFDF5;
       --green-border: #A7F3D0;
       --green-text: #065F46;
@@ -50,13 +50,13 @@
       --radius-lg: 16px;
       --radius-md: 10px;
       --radius-sm: 6px;
-      --shadow-sm: 0 2px 6px rgba(14, 90, 107, 0.06);
-      --shadow-md: 0 6px 18px rgba(14, 90, 107, 0.09);
+      --shadow-sm: 0 2px 6px rgba(30, 58, 47, 0.05);
+      --shadow-md: 0 6px 18px rgba(30, 58, 47, 0.08);
       --surface: #FFFFFF;
       --on-primary: #FFFFFF;
       --chrome: var(--primary);
-      --primary-border: #B7D6DC;
-      --primary-soft-hover: #CBE4E9;
+      --primary-border: #C6D8CE;
+      --primary-soft-hover: #D6E6DD;
       --red-hover: #FEE2E2;
       --orange-bg: #FFEDD5;
       --orange-text: #9A3412;
@@ -68,31 +68,31 @@
     /* Dark theme. Auto follows the phone's setting; the header button can force light or dark. */
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg-page: #0E1A1D;
-        --bg-card: #15262A;
-        --bg-subtle: #1B2F34;
-        --bg-muted: #24393F;
-        --border-light: #2A4249;
-        --border-strong: #3D5C65;
-        --primary: #7FD0DE;
-        --primary-hover: #A3DEE9;
-        --primary-soft: #17383F;
-        --primary-border: #2A5A66;
-        --primary-soft-hover: #20474F;
-        --accent: #FF8A6E;
-        --accent-soft: #3D2018;
-        --text-main: #E6EEF0;
-        --text-muted: #A5B8BD;
+        --bg-page: #111714;
+        --bg-card: #1A231F;
+        --bg-subtle: #212C27;
+        --bg-muted: #2A3731;
+        --border-light: #2E3C36;
+        --border-strong: #4A5B53;
+        --primary: #8FD6B2;
+        --primary-hover: #AFE6C9;
+        --primary-soft: #1F3A2E;
+        --primary-border: #2F5645;
+        --primary-soft-hover: #28493B;
+        --accent: #F59E0B;
+        --accent-soft: #3A2D0D;
+        --text-main: #E8EDEA;
+        --text-muted: #A9B5AF;
         --green-bg: #12372B; --green-border: #1F6B4F; --green-text: #86E3BB;
         --amber-bg: #3A2E0C; --amber-border: #7A5E12; --amber-text: #F6CB62;
         --red-bg: #3D1717; --red-border: #7F2A2A; --red-text: #FCA5A5;
         --blue-bg: #14263F; --blue-border: #2C4A7A; --blue-text: #9CC0F7;
         --orange-bg: #3B2210; --orange-text: #FDBA74; --orange-border: #7C4A1D;
         --red-hover: #4A1D1D;
-        --surface: #15262A;
-        --on-primary: #072A33;
-        --chrome: #0F2A31;
-        --gauge-track: #2D434A;
+        --surface: #1A231F;
+        --on-primary: #0F1F18;
+        --chrome: #16251E;
+        --gauge-track: #33413A;
         --gauge-zone: #1F5A43;
         --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
         --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -100,31 +100,31 @@
     }
 
     :root[data-theme="dark"] {
-      --bg-page: #0E1A1D;
-      --bg-card: #15262A;
-      --bg-subtle: #1B2F34;
-      --bg-muted: #24393F;
-      --border-light: #2A4249;
-      --border-strong: #3D5C65;
-      --primary: #7FD0DE;
-      --primary-hover: #A3DEE9;
-      --primary-soft: #17383F;
-      --primary-border: #2A5A66;
-      --primary-soft-hover: #20474F;
-      --accent: #FF8A6E;
-      --accent-soft: #3D2018;
-      --text-main: #E6EEF0;
-      --text-muted: #A5B8BD;
+      --bg-page: #111714;
+      --bg-card: #1A231F;
+      --bg-subtle: #212C27;
+      --bg-muted: #2A3731;
+      --border-light: #2E3C36;
+      --border-strong: #4A5B53;
+      --primary: #8FD6B2;
+      --primary-hover: #AFE6C9;
+      --primary-soft: #1F3A2E;
+      --primary-border: #2F5645;
+      --primary-soft-hover: #28493B;
+      --accent: #F59E0B;
+      --accent-soft: #3A2D0D;
+      --text-main: #E8EDEA;
+      --text-muted: #A9B5AF;
       --green-bg: #12372B; --green-border: #1F6B4F; --green-text: #86E3BB;
       --amber-bg: #3A2E0C; --amber-border: #7A5E12; --amber-text: #F6CB62;
       --red-bg: #3D1717; --red-border: #7F2A2A; --red-text: #FCA5A5;
       --blue-bg: #14263F; --blue-border: #2C4A7A; --blue-text: #9CC0F7;
       --orange-bg: #3B2210; --orange-text: #FDBA74; --orange-border: #7C4A1D;
       --red-hover: #4A1D1D;
-      --surface: #15262A;
-      --on-primary: #072A33;
-      --chrome: #0F2A31;
-      --gauge-track: #2D434A;
+      --surface: #1A231F;
+      --on-primary: #0F1F18;
+      --chrome: #16251E;
+      --gauge-track: #33413A;
       --gauge-zone: #1F5A43;
       --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
       --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -133,12 +133,12 @@
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] { color-scheme: dark; }
 
-    /* Colour palettes the user can pick in the header (the default, sea blue and coral, is in :root).
+    /* Colour palettes the user can pick in the header (the default, forest green and amber, is in :root).
        A palette applies in light or dark depending on the chosen theme or the phone's setting. */
-    :root[data-palette="skog"][data-theme="light"] { --bg-page: #F5F2EB; --bg-subtle: #FAF8F4; --bg-muted: #EFECE4; --border-light: #E2DDD2; --border-strong: #C9C1B0; --primary: #1E3A2F; --primary-hover: #152921; --primary-soft: #E8F0EC; --primary-border: #C6D8CE; --primary-soft-hover: #D6E6DD; --accent: #D97706; --accent-soft: #FEF3C7; --chrome: #1E3A2F; --text-main: #1C2421; --text-muted: #5C6662; --shadow-sm: 0 2px 6px rgba(30, 58, 47, 0.06); }
-    :root[data-palette="skog"][data-theme="dark"] { --bg-page: #111714; --bg-card: #1A231F; --surface: #1A231F; --bg-subtle: #212C27; --bg-muted: #2A3731; --border-light: #2E3C36; --border-strong: #4A5B53; --primary: #8FD6B2; --primary-hover: #AFE6C9; --primary-soft: #1F3A2E; --primary-border: #2F5645; --primary-soft-hover: #28493B; --accent: #F59E0B; --accent-soft: #3A2D0D; --chrome: #16251E; --on-primary: #0F1F18; --text-main: #E8EDEA; --text-muted: #A9B5AF; --gauge-track: #33413A; }
-    @media (prefers-color-scheme: light) { :root[data-palette="skog"]:not([data-theme]) { --bg-page: #F5F2EB; --bg-subtle: #FAF8F4; --bg-muted: #EFECE4; --border-light: #E2DDD2; --border-strong: #C9C1B0; --primary: #1E3A2F; --primary-hover: #152921; --primary-soft: #E8F0EC; --primary-border: #C6D8CE; --primary-soft-hover: #D6E6DD; --accent: #D97706; --accent-soft: #FEF3C7; --chrome: #1E3A2F; --text-main: #1C2421; --text-muted: #5C6662; --shadow-sm: 0 2px 6px rgba(30, 58, 47, 0.06); } }
-    @media (prefers-color-scheme: dark) { :root[data-palette="skog"]:not([data-theme]) { --bg-page: #111714; --bg-card: #1A231F; --surface: #1A231F; --bg-subtle: #212C27; --bg-muted: #2A3731; --border-light: #2E3C36; --border-strong: #4A5B53; --primary: #8FD6B2; --primary-hover: #AFE6C9; --primary-soft: #1F3A2E; --primary-border: #2F5645; --primary-soft-hover: #28493B; --accent: #F59E0B; --accent-soft: #3A2D0D; --chrome: #16251E; --on-primary: #0F1F18; --text-main: #E8EDEA; --text-muted: #A9B5AF; --gauge-track: #33413A; } }
+    :root[data-palette="hav"][data-theme="light"] { --bg-page: #EEF4F5; --bg-subtle: #F6FAFA; --bg-muted: #E2ECEE; --border-light: #D5E3E6; --border-strong: #B2C8CD; --primary: #0E5A6B; --primary-hover: #0A4452; --primary-soft: #DDEEF1; --primary-border: #B7D6DC; --primary-soft-hover: #CBE4E9; --accent: #F26B4F; --accent-soft: #FDE6E0; --chrome: #0E5A6B; --text-main: #1A2A2E; --text-muted: #55666B; --shadow-sm: 0 2px 6px rgba(14, 90, 107, 0.06); }
+    :root[data-palette="hav"][data-theme="dark"] { --bg-page: #0E1A1D; --bg-card: #15262A; --surface: #15262A; --bg-subtle: #1B2F34; --bg-muted: #24393F; --border-light: #2A4249; --border-strong: #3D5C65; --primary: #7FD0DE; --primary-hover: #A3DEE9; --primary-soft: #17383F; --primary-border: #2A5A66; --primary-soft-hover: #20474F; --accent: #FF8A6E; --accent-soft: #3D2018; --chrome: #0F2A31; --on-primary: #072A33; --text-main: #E6EEF0; --text-muted: #A5B8BD; --gauge-track: #2D434A; }
+    @media (prefers-color-scheme: light) { :root[data-palette="hav"]:not([data-theme]) { --bg-page: #EEF4F5; --bg-subtle: #F6FAFA; --bg-muted: #E2ECEE; --border-light: #D5E3E6; --border-strong: #B2C8CD; --primary: #0E5A6B; --primary-hover: #0A4452; --primary-soft: #DDEEF1; --primary-border: #B7D6DC; --primary-soft-hover: #CBE4E9; --accent: #F26B4F; --accent-soft: #FDE6E0; --chrome: #0E5A6B; --text-main: #1A2A2E; --text-muted: #55666B; --shadow-sm: 0 2px 6px rgba(14, 90, 107, 0.06); } }
+    @media (prefers-color-scheme: dark) { :root[data-palette="hav"]:not([data-theme]) { --bg-page: #0E1A1D; --bg-card: #15262A; --surface: #15262A; --bg-subtle: #1B2F34; --bg-muted: #24393F; --border-light: #2A4249; --border-strong: #3D5C65; --primary: #7FD0DE; --primary-hover: #A3DEE9; --primary-soft: #17383F; --primary-border: #2A5A66; --primary-soft-hover: #20474F; --accent: #FF8A6E; --accent-soft: #3D2018; --chrome: #0F2A31; --on-primary: #072A33; --text-main: #E6EEF0; --text-muted: #A5B8BD; --gauge-track: #2D434A; } }
     :root[data-palette="plommon"][data-theme="light"] { --bg-page: #F6F1F7; --bg-subtle: #FAF6FB; --bg-muted: #EBE2EE; --border-light: #E3D8E8; --border-strong: #C6B5CF; --primary: #5A2D6B; --primary-hover: #44204F; --primary-soft: #EFE4F3; --primary-border: #D9C4E0; --primary-soft-hover: #E3D1EA; --accent: #F28F6B; --accent-soft: #FDE9DF; --chrome: #5A2D6B; --text-main: #261B2B; --text-muted: #6A5C70; --shadow-sm: 0 2px 6px rgba(90, 45, 107, 0.07); }
     :root[data-palette="plommon"][data-theme="dark"] { --bg-page: #19121C; --bg-card: #231A27; --surface: #231A27; --bg-subtle: #2B2130; --bg-muted: #352A3B; --border-light: #3A2C42; --border-strong: #58466A; --primary: #D3A8E6; --primary-hover: #E3C4F1; --primary-soft: #3A2447; --primary-border: #5E3A73; --primary-soft-hover: #46305A; --accent: #FFA27F; --accent-soft: #44281B; --chrome: #2A1833; --on-primary: #2A1230; --text-main: #EEE6F1; --text-muted: #B9A9C0; --gauge-track: #3D3045; }
     @media (prefers-color-scheme: light) { :root[data-palette="plommon"]:not([data-theme]) { --bg-page: #F6F1F7; --bg-subtle: #FAF6FB; --bg-muted: #EBE2EE; --border-light: #E3D8E8; --border-strong: #C6B5CF; --primary: #5A2D6B; --primary-hover: #44204F; --primary-soft: #EFE4F3; --primary-border: #D9C4E0; --primary-soft-hover: #E3D1EA; --accent: #F28F6B; --accent-soft: #FDE9DF; --chrome: #5A2D6B; --text-main: #261B2B; --text-muted: #6A5C70; --shadow-sm: 0 2px 6px rgba(90, 45, 107, 0.07); } }
@@ -2160,10 +2160,10 @@
 
     // Colour palettes: name, three swatch colours (main, accent, background) and the browser/app colours
     const PALETTE_KEY = 'foderkalkyl_palette';
-    const DEFAULT_PALETTE = 'hav';
+    const DEFAULT_PALETTE = 'skog';
     const PALETTES = [
-      { id: 'hav', name: 'Havsblå & korall', sw: ['#0E5A6B', '#F26B4F', '#EEF4F5'], brand: '#0E5A6B', bg: '#EEF4F5' },
       { id: 'skog', name: 'Skogsgrön & bärnsten', sw: ['#1E3A2F', '#D97706', '#F5F2EB'], brand: '#1E3A2F', bg: '#F5F2EB' },
+      { id: 'hav', name: 'Havsblå & korall', sw: ['#0E5A6B', '#F26B4F', '#EEF4F5'], brand: '#0E5A6B', bg: '#EEF4F5' },
       { id: 'plommon', name: 'Blåbär & persika', sw: ['#5A2D6B', '#F28F6B', '#F6F1F7'], brand: '#5A2D6B', bg: '#F6F1F7' },
       { id: 'marin', name: 'Marinblå & guld', sw: ['#1F3A5F', '#D99A00', '#F3F1EA'], brand: '#1F3A5F', bg: '#F3F1EA' },
       { id: 'salvia', name: 'Salvia & lavendel', sw: ['#4F6B58', '#8E6FC9', '#F2F4EF'], brand: '#4F6B58', bg: '#F2F4EF' }
