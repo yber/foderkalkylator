@@ -1425,6 +1425,39 @@
     .pal-sw { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.5); }
     .pal-sw i { width: 14px; height: 26px; display: block; }
 
+    /* ---------- First visit: welcome card ---------- */
+    .welcome-card {
+      grid-column: 1 / -1;
+      background: var(--bg-card);
+      border: 1px solid var(--primary-border);
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+    }
+    .welcome-card[hidden] { display: none; }
+    .welcome-card h2 { font-size: 1.15rem; color: var(--primary); margin-bottom: 4px; }
+    .welcome-card p { font-size: 0.88rem; color: var(--text-muted); }
+    .welcome-steps { list-style: none; counter-reset: ws; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; padding: 0; }
+    .welcome-steps li { counter-increment: ws; background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 10px 12px 10px 44px; position: relative; display: flex; flex-direction: column; gap: 2px; }
+    .welcome-steps li::before { content: counter(ws); position: absolute; left: 10px; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; }
+    .welcome-steps b { font-size: 0.9rem; }
+    .welcome-steps span { font-size: 0.8rem; color: var(--text-muted); }
+    .welcome-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .welcome-actions button { width: auto; min-height: 44px; padding: 10px 18px; }
+    .welcome-note { margin-top: 10px; font-size: 0.78rem !important; }
+    @media (max-width: 640px) {
+      .welcome-steps { grid-template-columns: minmax(0, 1fr); }
+      .welcome-actions button { flex: 1 1 140px; }
+    }
+    .preset-hint { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--text-main); border: 1px solid var(--accent); font-size: 0.76rem; font-weight: 600; }
+    .preset-hint[hidden] { display: none; }
+    /* Until the first start, the status card only says where to begin */
+    .sc-welcome .sc-gauges, .sc-welcome .sc-todo, .sc-welcome .sc-action, .sc-welcome .sc-ratios, .sc-welcome .sc-explain, .sc-welcome .sc-cost { display: none; }
+    .sc-welcome .sc-head { margin-bottom: 0; }
+    .sc-welcome .sc-icon { background: var(--primary-soft); color: var(--primary); border: 2px solid var(--primary-border); }
+    body.is-welcome .mini-bar { display: none !important; }
+
     /* ---------- Status card ---------- */
     .cost-strip { display: none; }
 
@@ -1594,6 +1627,7 @@
       </div>
 
       <div class="horse-bar">
+        <button type="button" class="hdr-btn" id="helpBtn" title="Visa introduktionen" aria-label="Visa introduktionen" aria-controls="welcomeCard">❓ Hjälp</button>
         <button type="button" class="hdr-btn" id="paletteBtn" title="Välj färger" aria-label="Välj färger" aria-expanded="false" aria-controls="paletteRow">🎨 Färg</button>
         <button type="button" class="hdr-btn" id="themeBtn" title="Byt färgtema" aria-label="Färgtema: Auto. Tryck för att byta.">🌓 Auto</button>
         <select id="horseProfileSelect" class="horse-select" title="Välj hästprofil"></select>
@@ -1616,6 +1650,22 @@
   </div>
 
   <main class="container">
+
+    <!-- First visit: where to begin -->
+    <section class="welcome-card" id="welcomeCard" aria-labelledby="welcomeTitle" hidden>
+      <h2 id="welcomeTitle">Välkommen! Så här kommer du igång</h2>
+      <p>Räkna ut om hästens foder täcker behovet av energi, protein och mineraler, och vad det kostar per dag.</p>
+      <ol class="welcome-steps">
+        <li><b>Berätta om hästen</b><span>Namn, vikt, livsstadium och hälsa (steg A).</span></li>
+        <li><b>Ange grovfoder</b><span>Hur mycket hö eller hösilage hästen får per dag (steg B).</span></li>
+        <li><b>Lägg till kraftfoder</b><span>Välj foder ur listan och ange mängd (steg C). Resultatet uppdateras direkt.</span></li>
+      </ol>
+      <div class="welcome-actions">
+        <button type="button" class="btn-primary" id="welcomeStartBtn">Kom igång</button>
+        <button type="button" class="btn-secondary" id="welcomeExampleBtn">Visa exempel</button>
+      </div>
+      <p class="welcome-note">Allt sparas bara på din enhet. Du hittar den här introduktionen under ❓ Hjälp.</p>
+    </section>
 
     <!-- LEFT STICKY COLUMN: Hästens behov & Resultat -->
     <aside class="results-panel">
@@ -1828,6 +1878,7 @@
             </div>
           </div>
           <input type="range" id="weightSlider" min="300" max="800" step="10" value="550">
+          <div class="preset-hint" id="weightHint" hidden>Startvärde. Ändra till din hästs vikt.</div>
           <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
             <span>300 kg (Ponny)</span>
             <span>550 kg (Ridponny/Halvblod)</span>
@@ -1892,6 +1943,7 @@
             <div>
               <label class="field-label" style="font-size: 0.94rem; margin-bottom: 2px;" for="forageSlider">Hur många kilo grovfoder ger du per dag?</label>
               <span style="font-size: 0.78rem; color: var(--primary);">Motsvarar <strong id="forageTsDisplay">8.4</strong> kg torrsubstans (TS)</span>
+              <div class="preset-hint" id="forageHint" hidden>Startvärde. Ändra till vad din häst får.</div>
             </div>
           </div>
           <div class="amount-row">
@@ -2388,10 +2440,8 @@
         forageTab: 'estimator',
         est: { ts: 0.84, harvest: 'normal', grass: 'grass' },
         custom: { unit: 'asfed', tsPct: 84, mj: 8.0, smrp: 50, ca: 3.0, p: 1.8, mg: 1.1, sugar: 8.5 },
-        ration: [
-          { feedId: 'krafft-groov-125', amountKg: 0.5 },
-          { feedId: 'miner-vit', amountKg: 0.10 }
-        ]
+        ration: [], // the user adds their own feeds
+        presets: { weight: true, forage: true } // starting values the user hasn't confirmed yet
       };
     }
 
@@ -2424,7 +2474,7 @@
       } catch (e) { /* fallback to default */ }
 
       const first = createDefaultHorse('Min Häst');
-      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [], dlOverrides: {}, guideOverrides: {} };
+      appStore = { activeHorseId: first.id, horses: [first], customFeeds: [], dlOverrides: {}, guideOverrides: {}, welcome: true };
       saveStore();
     }
 
@@ -2581,6 +2631,13 @@
     }
 
     function renderStatus({ h, box, pct, caP, totalDailyCost }) {
+      if (appStore.welcome) {
+        document.getElementById('statusCard').className = 'sc-card sc-welcome';
+        document.getElementById('scIcon').textContent = '👋';
+        document.getElementById('scTitle').textContent = 'Fyll i din häst så beräknar vi behovet';
+        document.getElementById('scSub').textContent = 'Börja med steg A, eller tryck på Visa exempel.';
+        return;
+      }
       const keys = ['mj', 'smrp', 'ca', 'p'];
       document.getElementById('scGauges').innerHTML = keys.map(k => {
         const [st, label] = gaugeState(k, pct[k]);
@@ -2645,6 +2702,8 @@
     // =========================================================
     function updateAll() {
       const h = getActiveHorse();
+      document.getElementById('weightHint').hidden = !(h.presets && h.presets.weight);
+      document.getElementById('forageHint').hidden = !(h.presets && h.presets.forage);
       const allFeeds = getAllFeeds();
       const req = getRequirements(h);
       const fPerKg = getForagePerKg(h);
@@ -3242,6 +3301,7 @@
       suggestUndo = { horseId: h.id, forageKg: h.forageKg, ration: JSON.parse(JSON.stringify(h.ration)) };
       lastSwapSnapshot = null;
       h.forageKg = hay;
+      if (h.presets) h.presets.forage = false;
       items.forEach((it, k) => { h.ration[it.idx].amountKg = Number(amounts[k].toFixed(3)); });
       suggestion = null;
       syncControlsFromHorse();
@@ -3819,6 +3879,68 @@
       document.getElementById('modalCancelBtn').addEventListener('click', cancelHandler);
     }
 
+    // First visit: welcome card, start and example
+    function showWelcome(show) {
+      document.getElementById('welcomeCard').hidden = !show;
+      document.body.classList.toggle('is-welcome', !!appStore.welcome);
+    }
+
+    function leaveWelcome() {
+      appStore.welcome = false;
+      saveStore();
+      showWelcome(false);
+      updateAll();
+    }
+
+    function loadExampleHorse() {
+      const example = {
+        name: 'Exempelhäst', weight: 450, stage: 'adult', workAdd: 0.25, typeAdd: 0,
+        flags: { laminitis: false, teeth: false, stomach: false }, forageKg: 9, presets: {},
+        ration: [
+          { feedId: 'havre', amountKg: 0.3 },
+          { feedId: 'granngarden-graspellets', amountKg: 0.5 },
+          { feedId: 'miner-vit', amountKg: 0.05 },
+          { feedId: 'morot', amountKg: 0.5 }
+        ]
+      };
+      let h = getActiveHorse();
+      if (!appStore.welcome) {
+        // Someone with their own data: never overwrite it, add the example as a separate horse
+        h = createDefaultHorse(example.name);
+        appStore.horses.push(h);
+        appStore.activeHorseId = h.id;
+      }
+      Object.assign(h, example);
+      lastSwapSnapshot = null;
+      appStore.welcome = false;
+      saveStore();
+      showWelcome(false);
+      syncControlsFromHorse();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Exemplet är inlagt. Ändra till din egen häst när du vill.');
+    }
+
+    function initWelcome() {
+      showWelcome(!!appStore.welcome);
+      document.getElementById('helpBtn').addEventListener('click', () => {
+        const card = document.getElementById('welcomeCard');
+        showWelcome(card.hidden);
+        if (!card.hidden) window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('welcomeExampleBtn').addEventListener('click', loadExampleHorse);
+      document.getElementById('welcomeStartBtn').addEventListener('click', () => {
+        const wasWelcome = !!appStore.welcome;
+        leaveWelcome();
+        if (!wasWelcome) return;
+        openNameModal('Vad heter din häst?', '', name => {
+          getActiveHorse().name = name;
+          saveStore();
+          syncControlsFromHorse();
+        });
+        document.getElementById('weightInput').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
     function initEvents() {
       // Multi-horse controls
       document.getElementById('horseProfileSelect').addEventListener('change', e => {
@@ -3914,6 +4036,7 @@
       wSlider.addEventListener('input', e => {
         const h = getActiveHorse();
         h.weight = parseInt(e.target.value, 10) || 550;
+        if (h.presets) h.presets.weight = false;
         wInput.value = h.weight;
         updateAll();
         syncHorseDropdownLabel();
@@ -3922,6 +4045,7 @@
         const h = getActiveHorse();
         const val = Math.max(200, Math.min(950, parseInt(e.target.value, 10) || 550));
         h.weight = val;
+        if (h.presets) h.presets.weight = false;
         wSlider.value = Math.min(800, Math.max(300, val));
         updateAll();
         syncHorseDropdownLabel();
@@ -3951,6 +4075,7 @@
         const h = getActiveHorse();
         const clamped = Math.max(0, Math.min(25, Number(val) || 0));
         h.forageKg = clamped;
+        if (h.presets) h.presets.forage = false;
         fSlider.value = Math.min(20, clamped);
         fInput.value = clamped;
         updateAll();
@@ -4348,6 +4473,7 @@
     populateSelect();
     initEvents();
     syncControlsFromHorse();
+    initWelcome();
     updateFeedsInfo();
     refreshSharedFeeds();
   </script>
