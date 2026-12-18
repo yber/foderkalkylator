@@ -1137,6 +1137,18 @@
     }
 
     /* Footer Disclaimer */
+    /* Visit statistics: asked once, at the bottom of the page, never blocking anything */
+    .privacy-bar { max-width: 1340px; margin: 8px auto 0; padding: 0 16px; }
+    .privacy-inner { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+    .privacy-inner h2 { font-size: 0.95rem; color: var(--primary); margin-bottom: 4px; }
+    .privacy-inner p, .privacy-inner details { font-size: 0.8rem; color: var(--text-muted); }
+    .privacy-inner details { margin: 6px 0; }
+    .privacy-inner summary { cursor: pointer; padding: 4px 0; font-weight: 600; color: var(--text-main); }
+    .privacy-status { margin-top: 6px; font-weight: 600; color: var(--text-main) !important; }
+    .privacy-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .privacy-actions button { min-height: 40px; }
+    .link-btn { background: none; border: none; padding: 6px 4px; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; }
+    .privacy-footer { margin-top: 6px; }
     footer {
       max-width: 1340px;
       margin: 0 auto;
@@ -1264,6 +1276,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
       padding: 6px 0;
       border-top: 1px solid var(--border-light);
@@ -1271,8 +1284,20 @@
     }
 
     .custom-feed-row:first-of-type { border-top: none; }
-    .custom-feed-row-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+    .custom-feed-row-name { font-weight: 600; flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
     .custom-feed-row-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .card-header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .custom-feed-manage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .paste-box { border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--bg-subtle); padding: 12px; margin-bottom: 12px; }
+    .paste-box textarea { width: 100%; resize: vertical; font-size: 0.85rem; margin-bottom: 8px; }
+    .paste-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .paste-error { margin-top: 8px; font-size: 0.8rem; font-weight: 600; color: var(--red-text); }
+    .share-box { max-width: 440px; max-height: 88vh; overflow-y: auto; }
+    .share-note { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px; }
+    .share-item { border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-subtle); padding: 8px 10px; margin-bottom: 8px; }
+    .share-item strong { display: block; overflow-wrap: anywhere; }
+    .share-item span { display: block; font-size: 0.78rem; color: var(--text-muted); }
+    .share-item .share-dup { color: var(--blue-text); font-weight: 600; }
     .custom-feed-share-hint { margin-top: 8px; font-size: 0.75rem; color: var(--text-muted); }
 
     .feed-guide {
@@ -1672,7 +1697,7 @@
         <button type="button" class="btn-primary" id="welcomeStartBtn">Kom igång</button>
         <button type="button" class="btn-secondary" id="welcomeExampleBtn">Visa exempel</button>
       </div>
-      <p class="welcome-note">Allt sparas bara på din enhet. Du hittar den här introduktionen under ❓ Hjälp.</p>
+      <p class="welcome-note">Dina uppgifter sparas bara på din enhet. Du hittar den här introduktionen under ❓ Hjälp.</p>
     </section>
 
     <!-- LEFT STICKY COLUMN: Hästens behov & Resultat -->
@@ -2083,7 +2108,21 @@
               <p style="font-size: 0.77rem; color: var(--text-muted);">Dra i reglagen eller skriv in exakt giva för varje foder</p>
             </div>
           </div>
-          <button type="button" class="btn-secondary" id="toggleCustomFeedBtn">+ Skapa eget foder</button>
+          <div class="card-header-actions">
+            <button type="button" class="btn-secondary" id="togglePasteBtn" aria-expanded="false" aria-controls="pasteBox">📥 Delat foder</button>
+            <button type="button" class="btn-secondary" id="toggleCustomFeedBtn">+ Skapa eget foder</button>
+          </div>
+        </div>
+
+        <!-- Paste a shared feed link (for the installed app, where a tapped link opens in the browser) -->
+        <div id="pasteBox" class="paste-box hidden">
+          <label class="field-label" for="pasteInput">Klistra in länken eller meddelandet du fått</label>
+          <textarea id="pasteInput" class="input-field" rows="3" placeholder="Klistra in hela länken här"></textarea>
+          <div class="paste-actions">
+            <button type="button" class="btn-primary" id="pasteGoBtn">Fortsätt</button>
+            <button type="button" class="btn-secondary" id="pasteCancelBtn">Avbryt</button>
+          </div>
+          <p class="paste-error hidden" id="pasteError" role="alert"></p>
         </div>
 
         <!-- Inline Custom Feed Creator Form -->
@@ -2155,9 +2194,12 @@
 
         <!-- Own feeds: edit / delete -->
         <div id="customFeedManage" class="custom-feed-manage hidden">
-          <h4 class="custom-feed-manage-title">Dina egna foder</h4>
+          <div class="custom-feed-manage-head">
+            <h4 class="custom-feed-manage-title">Dina egna foder</h4>
+            <button type="button" class="btn-secondary hidden" id="shareAllBtn" title="Skicka alla dina egna foder i en länk">Dela alla</button>
+          </div>
           <div id="customFeedList"></div>
-          <p class="custom-feed-share-hint">Vill du att ett foder ska finnas för alla? Tryck <strong>Föreslå</strong>. Då öppnas ett färdigt ärende på GitHub som du kontrollerar och skickar in. Det kräver ett GitHub-konto, och ärendet blir offentligt. Fodret läggs till i den gemensamma listan först när det har granskats.</p>
+          <p class="custom-feed-share-hint">Tryck <strong>Dela</strong> för att skicka ett foder till en stallkompis, till exempel i Messenger. Vill du att ett foder ska finnas för alla? Tryck <strong>Föreslå</strong>. Då öppnas ett färdigt ärende på GitHub som du kontrollerar och skickar in. Det kräver ett GitHub-konto, och ärendet blir offentligt. Fodret läggs till i den gemensamma listan först när det har granskats.</p>
         </div>
 
         <!-- Dropdown + Add Button -->
@@ -2193,12 +2235,43 @@
     </div>
   </main>
 
+  <!-- Visit statistics consent (only shown when a statistics site code is set in the script) -->
+  <section id="privacyBar" class="privacy-bar hidden" aria-labelledby="privacyTitle">
+    <div class="privacy-inner">
+      <h2 id="privacyTitle">Får vi räkna besök?</h2>
+      <p>Vi vill veta hur många som använder appen och vilka funktioner som används, så att vi kan göra den bättre. Vi sparar aldrig uppgifter om din häst, dina foder eller vikter, och inga kakor används. Appen fungerar precis likadant oavsett vad du svarar.</p>
+      <details>
+        <summary>Vad räknas?</summary>
+        <p>Antal besök, ungefärligt land, webbläsare, skärmstorlek och varifrån du kom, samt vilka knappar som används (till exempel Visa exempel eller Dela foder). Ingen IP-adress sparas. Tjänsten som räknar är <span id="privacyProvider"></span>.</p>
+      </details>
+      <p class="privacy-status hidden" id="privacyStatus"></p>
+      <div class="privacy-actions">
+        <button type="button" class="btn-primary" id="privacyYes">Ja, det går bra</button>
+        <button type="button" class="btn-secondary" id="privacyNo">Nej tack</button>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <strong>Ansvarsfriskrivning:</strong> Foderkalkylatorn är ett beslutsstöd baserat på generella svenska utfodringsrekommendationer (SLU). Uppskattade hövärden är schabloner och ersätter inte en kemisk grovfoderanalys. Rådgör alltid med veterinär eller agronomsakkunnig foderrådgivare vid sjukdom (t.ex. fång/EMS), dräktighet eller unghästuppfödning.
+    <div class="privacy-footer hidden" id="privacyFooter"><button type="button" class="link-btn" id="privacyLink">Integritet och statistik</button></div>
   </footer>
 
   <!-- Toast feedback -->
   <div id="toast" class="toast">Sparat!</div>
+
+  <!-- Shared feeds: what someone sent, before it is added -->
+  <div id="shareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modal-box share-box">
+      <h3 id="shareTitle" style="font-size: 1.05rem; color: var(--primary); margin-bottom: 6px;">Någon har delat foder med dig</h3>
+      <p class="share-note">Det här är någon annans uppgifter. Kontrollera värdena mot förpackningen innan du använder fodret.</p>
+      <div id="shareList"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+        <button type="button" class="btn-secondary" id="shareCancelBtn">Avbryt</button>
+        <button type="button" class="btn-primary" id="shareAddBtn">Lägg till</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Inline Modal for Naming/Creating Horse -->
   <div id="horseModal" class="modal-backdrop hidden">
@@ -3248,6 +3321,7 @@
     }
 
     function showSuggestion() {
+      track('foresla-giva');
       const h = getActiveHorse();
       const allFeeds = getAllFeeds();
       const box = document.getElementById('suggestBox');
@@ -3317,6 +3391,7 @@
     }
 
     function applySuggestion() {
+      track('tillampa-forslag');
       const h = getActiveHorse();
       const box = document.getElementById('suggestBox');
       // If anything changed since the proposal was shown, recalculate instead of applying a stale one
@@ -3930,6 +4005,7 @@
     }
 
     function loadExampleHorse() {
+      track('visa-exempel');
       const example = {
         name: 'Exempelhäst', weight: 450, stage: 'adult', workAdd: 0.25, typeAdd: 0,
         flags: { laminitis: false, teeth: false, stomach: false }, forageKg: 9, presets: {},
@@ -3967,6 +4043,7 @@
       document.getElementById('welcomeExampleBtn').addEventListener('click', loadExampleHorse);
       document.getElementById('welcomeStartBtn').addEventListener('click', () => {
         const wasWelcome = !!appStore.welcome;
+        track('kom-igang');
         leaveWelcome();
         if (!wasWelcome) return;
         openNameModal('Vad heter din häst?', '', name => {
@@ -3976,6 +4053,188 @@
         });
         document.getElementById('weightInput').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+    }
+
+    // =========================================================
+    // Sharing own feeds: a link with the values inside it, imported on the other side after a check
+    // =========================================================
+    const SHARE_PARAM = 'dela';
+    let refreshCustomFeedList = () => {};
+
+    function toB64Url(str) {
+      let bin = '';
+      new TextEncoder().encode(str).forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function fromB64Url(token) {
+      let t = token.replace(/-/g, '+').replace(/_/g, '/');
+      while (t.length % 4) t += '=';
+      return new TextDecoder().decode(Uint8Array.from(atob(t), c => c.charCodeAt(0)));
+    }
+
+    function packFeed(f) {
+      const o = { n: f.name, t: Number((f.ts ?? 0.88).toFixed(3)), e: f.mj, s: f.smrp, c: f.ca, p: f.p, m: f.mg, x: f.nsc ?? 10, k: f.price };
+      if (f.isMineral) o.i = 1;
+      if (f.kgPerDl) o.d = f.kgPerDl;
+      if (f.guide && (f.guide.min || f.guide.max)) o.g = [f.guide.min || 0, f.guide.max || 0];
+      return o;
+    }
+
+    function shareUrl(feeds) {
+      const base = new URL('./', location.href).href.replace(/#.*$/, '');
+      return base + '#' + SHARE_PARAM + '=' + toB64Url(JSON.stringify({ v: 1, f: feeds.map(packFeed) }));
+    }
+
+    // Returns clean feeds from a share token, or null if nothing usable is in it
+    function unpackSharedFeeds(token) {
+      let data;
+      try { data = JSON.parse(fromB64Url(token)); } catch (e) { return null; }
+      if (!data || data.v !== 1 || !Array.isArray(data.f) || data.f.length === 0 || data.f.length > 30) return null;
+      const num = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max) ? v : null;
+      const out = [];
+      data.f.forEach((r, i) => {
+        if (!r || typeof r.n !== 'string') return;
+        const name = r.n.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60);
+        const mj = num(r.e, 40), smrp = num(r.s, 1000), ca = num(r.c, 1000), p = num(r.p, 1000), mg = num(r.m, 1000), price = num(r.k, 1000);
+        if (!name || [mj, smrp, ca, p, mg, price].some(v => v === null)) return;
+        const isMineral = r.i === 1;
+        const ts = num(r.t, 1);
+        const nsc = num(r.x, 100);
+        const feed = {
+          id: 'custom-' + Date.now() + '-' + i,
+          name, cat: 'Eget foder',
+          ts: ts && ts > 0 ? ts : 0.88, mj, smrp, ca, p, mg, nsc: nsc ?? 10, price,
+          isMineral, def: isMineral ? 0.05 : 0.5
+        };
+        const d = num(r.d, 1.5);
+        if (d && !isMineral) feed.kgPerDl = d;
+        if (Array.isArray(r.g)) {
+          const gmin = num(r.g[0], 5), gmax = num(r.g[1], 5);
+          if (gmin || gmax) {
+            feed.guide = { src: 'delad av någon, kontrollera mot förpackningen' };
+            if (gmin) feed.guide.min = gmin;
+            if (gmax) feed.guide.max = gmax;
+          }
+        }
+        out.push(feed);
+      });
+      return out.length ? out : null;
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+      } catch (e) { /* fall through */ }
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let done = false;
+      try { done = document.execCommand('copy'); } catch (e) { /* ignore */ }
+      ta.remove();
+      return done;
+    }
+
+    // Opens the phone's share sheet (Messenger, SMS, WhatsApp, mail), or copies the link
+    async function shareFeeds(feeds) {
+      if (!feeds.length) return;
+      const url = shareUrl(feeds);
+      if (url.length > 8000) { showToast('För många foder för en länk. Dela färre åt gången.'); return; }
+      track('dela-foder');
+      const names = feeds.length === 1 ? feeds[0].name : feeds.length + ' foder';
+      const text = `Jag delar ${names} från Foderkalkylatorn. Öppna länken och tryck Lägg till.`;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Foder från Foderkalkylatorn', text, url }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; /* otherwise copy instead */ }
+      }
+      showToast(await copyText(text + '\n' + url) ? 'Länken är kopierad. Klistra in den i ett meddelande.' : 'Kunde inte kopiera länken.');
+    }
+
+    function sameFeedValues(a, b) {
+      return ['mj', 'smrp', 'ca', 'p', 'mg', 'nsc', 'price', 'ts'].every(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 1e-9) && !!a.isMineral === !!b.isMineral;
+    }
+
+    function openShareDialog(feeds) {
+      const modal = document.getElementById('shareModal');
+      const list = document.getElementById('shareList');
+      const existing = appStore.customFeeds;
+      // Identical feeds are skipped; a different feed with the same name is added as "(delat)"
+      const plan = feeds.map(f => {
+        const sameName = existing.filter(x => x.name.toLowerCase() === f.name.toLowerCase());
+        return { feed: f, dup: sameName.some(x => sameFeedValues(x, f)), clash: sameName.length > 0 };
+      });
+      list.innerHTML = plan.map(({ feed, dup }) => {
+        const per = feed.isMineral ? 'per kg, ges i gram' : 'per kg';
+        return `<div class="share-item"><strong>${escapeHtml(feed.name)}</strong>
+          <span>${sv(feed.mj, 1)} MJ · ${sv(feed.smrp, 0)} g SmRp · ${sv(feed.ca, 1)} g Ca · ${sv(feed.p, 1)} g P · ${sv(feed.mg, 1)} g Mg (${per})</span>
+          <span>TS ${sv(feed.ts * 100, 0)} % · socker/stärkelse ${sv(feed.nsc, 0)} % · ${sv(feed.price, 1)} kr/kg</span>
+          ${dup ? '<span class="share-dup">Finns redan i din lista, hoppas över.</span>' : ''}</div>`;
+      }).join('');
+      const toAdd = plan.filter(x => !x.dup);
+      const addBtn = document.getElementById('shareAddBtn');
+      addBtn.disabled = toAdd.length === 0;
+      addBtn.textContent = toAdd.length > 1 ? `Lägg till ${toAdd.length} foder` : 'Lägg till';
+      const close = () => { modal.classList.add('hidden'); };
+      document.getElementById('shareCancelBtn').onclick = close;
+      addBtn.onclick = () => {
+        track('lagg-till-delat-foder');
+        toAdd.forEach(({ feed, clash }) => {
+          if (clash) feed.name += ' (delat)';
+          appStore.customFeeds.unshift(feed);
+        });
+        saveStore();
+        populateSelect();
+        refreshCustomFeedList();
+        close();
+        showToast(toAdd.length === 1 ? 'Fodret är tillagt. Du hittar det i foderlistan.' : toAdd.length + ' foder är tillagda. Du hittar dem i foderlistan.');
+      };
+      modal.classList.remove('hidden');
+      addBtn.focus();
+    }
+
+    // Opens a link that was tapped (#dela=...) or pasted. Returns false when nothing usable was found.
+    function importFromToken(token) {
+      const feeds = token ? unpackSharedFeeds(token) : null;
+      if (!feeds) return false;
+      track('oppnade-delad-lank');
+      openShareDialog(feeds);
+      return true;
+    }
+
+    function handleShareHash() {
+      const m = location.hash.match(new RegExp('^#' + SHARE_PARAM + '=(.*)$'));
+      if (!m) return;
+      history.replaceState(null, '', location.pathname + location.search); // a reload must not ask again
+      if (!importFromToken(m[1])) showToast('Länken verkar vara trasig. Be avsändaren dela igen.');
+    }
+
+    function initSharing() {
+      handleShareHash();
+      window.addEventListener('hashchange', handleShareHash);
+
+      const box = document.getElementById('pasteBox');
+      const btn = document.getElementById('togglePasteBtn');
+      const input = document.getElementById('pasteInput');
+      const err = document.getElementById('pasteError');
+      const setOpen = open => {
+        box.classList.toggle('hidden', !open);
+        btn.setAttribute('aria-expanded', String(open));
+        err.classList.add('hidden');
+        if (open) input.focus();
+      };
+      btn.addEventListener('click', () => setOpen(box.classList.contains('hidden')));
+      document.getElementById('pasteCancelBtn').addEventListener('click', () => { input.value = ''; setOpen(false); });
+      document.getElementById('pasteGoBtn').addEventListener('click', () => {
+        const m = input.value.match(new RegExp(SHARE_PARAM + '=([A-Za-z0-9_-]+)'));
+        if (m && importFromToken(m[1])) {
+          input.value = '';
+          setOpen(false);
+        } else {
+          err.textContent = 'Hittade inget delat foder i texten. Klistra in hela länken du fått.';
+          err.classList.remove('hidden');
+        }
+      });
+      document.getElementById('shareAllBtn').addEventListener('click', () => shareFeeds(appStore.customFeeds));
     }
 
     function initEvents() {
@@ -4037,6 +4296,7 @@
 
       // Copy Summary to Clipboard (iFrame safe)
       document.getElementById('copySummaryBtn').addEventListener('click', () => {
+        track('kopiera-foderstat');
         const h = getActiveHorse();
         const allFeeds = getAllFeeds();
         const lines = [
@@ -4290,6 +4550,7 @@
         const list = document.getElementById('customFeedList');
         list.innerHTML = '';
         box.classList.toggle('hidden', appStore.customFeeds.length === 0);
+        document.getElementById('shareAllBtn').classList.toggle('hidden', appStore.customFeeds.length < 2);
         appStore.customFeeds.forEach(f => {
           const row = document.createElement('div');
           row.className = 'custom-feed-row';
@@ -4348,11 +4609,19 @@
           share.textContent = 'Föreslå';
           share.title = 'Föreslå fodret till den gemensamma listan via ett GitHub-ärende';
           share.addEventListener('click', () => {
+            track('foresla-foder-github');
             window.open(buildFeedIssueUrl(f), '_blank', 'noopener');
             showToast('Öppnar GitHub – kontrollera uppgifterna och skicka in');
           });
 
-          actions.append(edit, share, del);
+          const send = document.createElement('button');
+          send.type = 'button';
+          send.className = 'btn-secondary';
+          send.textContent = 'Dela';
+          send.title = 'Skicka fodret till någon, till exempel i Messenger';
+          send.addEventListener('click', () => shareFeeds([f]));
+
+          actions.append(edit, send, share, del);
           row.append(name, actions);
           list.appendChild(row);
         });
@@ -4398,6 +4667,7 @@
           appStore.customFeeds[appStore.customFeeds.indexOf(existing)] = feed;
         } else {
           appStore.customFeeds.unshift(feed);
+          track('skapa-eget-foder');
         }
 
         lastSwapSnapshot = null;
@@ -4414,6 +4684,7 @@
         showToast(`${name} sparat!`);
       });
 
+      refreshCustomFeedList = renderCustomFeedList;
       renderCustomFeedList();
     }
 
@@ -4488,7 +4759,7 @@
         sw.className = 'pal-sw';
         pal.sw.forEach(c => { const i = document.createElement('i'); i.style.background = c; sw.appendChild(i); });
         chip.append(sw, document.createTextNode(pal.name));
-        chip.addEventListener('click', () => apply(pal.id));
+        chip.addEventListener('click', () => { apply(pal.id); track('byt-farg'); });
         row.appendChild(chip);
       });
 
@@ -4502,6 +4773,76 @@
       const curPal = PALETTES.find(p => p.id === current);
       if (meta) meta.setAttribute('content', curPal.brand);
       btn.title = 'Färger: ' + curPal.name;
+    })();
+
+    // =========================================================
+    // Visit statistics, only after the visitor agrees. Never sends anything about horses, feeds or weights.
+    // =========================================================
+    const ANALYTICS_CODE = ''; // GoatCounter site code (the part before .goatcounter.com). Empty means statistics are off and nothing is shown.
+    const ANALYTICS_PROVIDER = 'GoatCounter';
+    const ANALYTICS_KEY = 'foderkalkyl_analytics_consent';
+    let analyticsLoaded = false;
+    const analyticsQueue = []; // events from before the counter script has loaded
+
+    function analyticsConsent() {
+      try { return localStorage.getItem(ANALYTICS_KEY); } catch (e) { return null; }
+    }
+    function browserSaysNo() {
+      return navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+    }
+    function loadAnalytics() {
+      if (analyticsLoaded || !ANALYTICS_CODE) return;
+      analyticsLoaded = true;
+      const sc = document.createElement('script');
+      sc.async = true;
+      sc.dataset.goatcounter = 'https://' + ANALYTICS_CODE + '.goatcounter.com/count';
+      sc.src = 'https://gc.zgo.at/count.js';
+      sc.onload = () => { while (analyticsQueue.length) sendEvent(analyticsQueue.shift()); };
+      document.head.appendChild(sc);
+    }
+    // Counts that a feature was used, by name only
+    function track(name) {
+      if (!ANALYTICS_CODE || analyticsConsent() !== 'yes' || browserSaysNo()) return;
+      if (window.goatcounter && window.goatcounter.count) sendEvent(name); else analyticsQueue.push(name);
+    }
+    function sendEvent(name) {
+      try { window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) { /* never in the way */ }
+    }
+
+    (function setupAnalytics() {
+      if (!ANALYTICS_CODE) return;
+      const bar = document.getElementById('privacyBar');
+      const footer = document.getElementById('privacyFooter');
+      const status = document.getElementById('privacyStatus');
+      document.getElementById('privacyProvider').textContent = ANALYTICS_PROVIDER;
+      footer.classList.remove('hidden');
+
+      const showStatus = () => {
+        const v = browserSaysNo() ? 'dnt' : analyticsConsent();
+        const text = v === 'yes' ? 'Du har svarat ja. Du kan ändra dig här.'
+          : v === 'no' ? 'Du har svarat nej, så ingenting räknas. Du kan ändra dig här.'
+          : v === 'dnt' ? 'Din webbläsare ber om att inte spåras, så ingenting räknas.' : '';
+        status.textContent = text;
+        status.classList.toggle('hidden', !text);
+      };
+      const answer = v => {
+        try { localStorage.setItem(ANALYTICS_KEY, v); } catch (e) { /* the choice only lasts for this visit */ }
+        bar.classList.add('hidden');
+        if (v === 'yes') { loadAnalytics(); showToast('Tack! Du kan ändra dig under Integritet och statistik längst ner.'); }
+        else showToast('Okej, inget räknas.');
+      };
+      document.getElementById('privacyYes').addEventListener('click', () => answer('yes'));
+      document.getElementById('privacyNo').addEventListener('click', () => answer('no'));
+      document.getElementById('privacyLink').addEventListener('click', () => {
+        showStatus();
+        bar.classList.remove('hidden');
+        bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      if (browserSaysNo()) return; // respected without asking
+      const v = analyticsConsent();
+      if (v === 'yes') loadAnalytics();
+      else if (v !== 'no') bar.classList.remove('hidden');
     })();
 
     // Offline support: a small service worker keeps the app and the feed list available without a network
@@ -4522,6 +4863,7 @@
     initEvents();
     syncControlsFromHorse();
     initWelcome();
+    initSharing();
     updateFeedsInfo();
     refreshSharedFeeds();
   </script>
