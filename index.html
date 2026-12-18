@@ -1281,11 +1281,8 @@
       color: var(--text-muted);
     }
 
-    .feed-guide summary {
-      cursor: pointer;
-      padding: 4px 0;
-      min-height: 28px;
-    }
+    .setting-note { padding: 2px 0; }
+    .feed-extra .feed-guide + .feed-guide { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-light); }
 
     .guide-edit-row {
       display: flex;
@@ -3502,6 +3499,11 @@
       return { min: (g.min || 0) * h.weight / 100, max: (g.max || 0) * h.weight / 100 };
     }
 
+    // One-line status for the guideline setting: the value, or what to enter
+    function guideNote(feed, h) {
+      return guideText(feed, h) || (isCompleteMineral(feed) ? 'Lägg in tillverkarens dos från säcken' : 'Lägg till riktvärde från säcken');
+    }
+
     // A mineral feed that also carries vitamins and trace elements (not plain lime or phosphate)
     function isCompleteMineral(feed) {
       return feed.isMineral === true && feed.cat !== 'Ren mineral';
@@ -3576,25 +3578,24 @@
         if (!feed.isMineral) {
           const grams = Math.round(kgPerDlOf(feed) * 1000);
           dlRow = `
-          <details class="feed-guide dl-details">
-            <summary>${escapeHtml(dlSummaryText(feed))}</summary>
+          <div class="feed-guide dl-details">
+            <div class="setting-note dl-note">${escapeHtml(dlSummaryText(feed))}</div>
             <div class="guide-edit-row">
               <span>1 dl väger</span>
               <input type="number" id="dlw-${idx}" class="dl-weight-input" data-idx="${idx}" min="1" max="150" step="1" value="${grams || ''}" placeholder="gram" aria-label="Gram per dl">
               <span>g</span>
             </div>
-          </details>`;
+          </div>`;
         }
 
         // Guideline from the bag: shown as a short summary, editable by tapping it
-        const guideLine = guideText(feed, h);
         const g = guideOf(feed) || {};
         const gScale = feed.isMineral ? 1000 : 1;
         const gUnit = feed.isMineral ? 'g' : 'kg';
         const gVal = v => v ? Number((v * gScale).toFixed(3)) : '';
         const guideRow = `
-          <details class="feed-guide">
-            <summary>${guideLine ? escapeHtml(guideLine) : (isCompleteMineral(feed) ? 'Lägg in tillverkarens dos från säcken' : 'Lägg till riktvärde från säcken')}</summary>
+          <div class="feed-guide">
+            <div class="setting-note guide-note">${escapeHtml(guideNote(feed, h))}</div>
             <div class="guide-edit-row">
               <span>Per 100 kg kroppsvikt och dag:</span>
               <input type="number" class="guide-input" data-idx="${idx}" data-which="min" min="0" step="any" value="${gVal(g.min)}" placeholder="minst" aria-label="Minst ${gUnit} per 100 kg">
@@ -3602,7 +3603,7 @@
               <input type="number" class="guide-input" data-idx="${idx}" data-which="max" min="0" step="any" value="${gVal(g.max)}" placeholder="högst" aria-label="Högst ${gUnit} per 100 kg">
               <span>${gUnit}</span>
             </div>
-          </details>`;
+          </div>`;
 
         const card = document.createElement('div');
         const isOpen = openFeedIds.has(feed.id);
@@ -3676,7 +3677,7 @@
           const g = guideOf(feed) || {};
           card.querySelector('.guide-input[data-which="min"]').value = g.min ? Number((g.min * scale).toFixed(3)) : '';
           card.querySelector('.guide-input[data-which="max"]').value = g.max ? Number((g.max * scale).toFixed(3)) : '';
-          card.querySelector('.feed-guide summary').textContent = guideText(feed, h) || 'Lägg till riktvärde från säcken';
+          card.querySelector('.guide-note').textContent = guideNote(feed, h);
           const warnText = getFeedWarningText(feed, h.ration[idx].amountKg, h);
           const warnEl = document.getElementById(`warn-${idx}`);
           warnEl.textContent = warnText;
@@ -3697,7 +3698,7 @@
           setDlWeight(feed, Number.isFinite(grams) ? Math.min(150, grams) : 0);
           const card = e.target.closest('.feed-item');
           e.target.value = Math.round(kgPerDlOf(feed) * 1000) || '';
-          card.querySelector('.dl-details summary').textContent = dlSummaryText(feed);
+          card.querySelector('.dl-note').textContent = dlSummaryText(feed);
           document.getElementById(`piece-${idx}`).innerHTML = getPieceText(feed, h.ration[idx].amountKg);
           suggestion = null;
           updateAll();
