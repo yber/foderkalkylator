@@ -2250,7 +2250,7 @@
       const manifest = {
         name: 'Foderkalkylatorn – Hästfoderstat',
         short_name: 'Foderkalkyl',
-        start_url: '.',
+        start_url: new URL('./', location.href).href, // absolute, because the manifest is served from a blob:
         display: 'standalone',
         background_color: pal.bg,
         theme_color: pal.brand,
@@ -4501,6 +4501,17 @@
       const curPal = PALETTES.find(p => p.id === current);
       if (meta) meta.setAttribute('content', curPal.brand);
       btn.title = 'Färger: ' + curPal.name;
+    })();
+
+    // Offline support: a small service worker keeps the app and the feed list available without a network
+    (function setupOffline() {
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch(() => { /* works online as before */ });
+        });
+      }
+      window.addEventListener('offline', () => showToast('Du är offline. Appen fungerar ändå, och allt sparas på enheten.'));
+      window.addEventListener('online', () => showToast('Online igen.'));
     })();
 
     // Boot
