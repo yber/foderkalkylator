@@ -1137,16 +1137,20 @@
     }
 
     /* Footer Disclaimer */
-    /* Visit statistics: asked once, at the bottom of the page, never blocking anything */
-    .privacy-bar { max-width: 1340px; margin: 8px auto 0; padding: 0 16px; }
-    .privacy-inner { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 14px 16px; box-shadow: var(--shadow-sm); }
-    .privacy-inner h2 { font-size: 0.95rem; color: var(--primary); margin-bottom: 4px; }
-    .privacy-inner p, .privacy-inner details { font-size: 0.8rem; color: var(--text-muted); }
-    .privacy-inner details { margin: 6px 0; }
+    /* Visit statistics: a small card that slides up from the bottom, can be closed, never blocks anything */
+    .privacy-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: flex; justify-content: center; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); pointer-events: none; animation: privacy-up 0.35s ease-out; }
+    .privacy-bar.hidden { display: none; }
+    .privacy-inner { position: relative; pointer-events: auto; width: 100%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 12px 36px 12px 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
+    .privacy-inner h2 { font-size: 0.9rem; color: var(--primary); margin-bottom: 2px; }
+    .privacy-inner p, .privacy-inner details { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
+    .privacy-inner details { margin: 4px 0 0; }
     .privacy-inner summary { cursor: pointer; padding: 4px 0; font-weight: 600; color: var(--text-main); }
-    .privacy-status { margin-top: 6px; font-weight: 600; color: var(--text-main) !important; }
-    .privacy-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .privacy-actions button { min-height: 40px; }
+    .privacy-status { margin-top: 4px; font-weight: 600; color: var(--text-main) !important; }
+    .privacy-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .privacy-actions button { min-height: 40px; flex: 1; padding: 0 10px; }
+    .privacy-close { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; background: none; border: none; color: var(--text-muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+    @keyframes privacy-up { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .privacy-bar { animation: none; } }
     .link-btn { background: none; border: none; padding: 6px 4px; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; }
     .privacy-footer { margin-top: 6px; }
     footer {
@@ -2238,8 +2242,9 @@
   <!-- Visit statistics consent (only shown when a statistics site code is set in the script) -->
   <section id="privacyBar" class="privacy-bar hidden" aria-labelledby="privacyTitle">
     <div class="privacy-inner">
+      <button type="button" class="privacy-close" id="privacyClose" aria-label="Stäng">×</button>
       <h2 id="privacyTitle">Får vi räkna besök?</h2>
-      <p>Vi vill veta hur många som använder appen och vilka funktioner som används, så att vi kan göra den bättre. Vi sparar aldrig uppgifter om din häst, dina foder eller vikter, och inga kakor används. Appen fungerar precis likadant oavsett vad du svarar.</p>
+      <p>Vi räknar besök och vilka funktioner som används, aldrig uppgifter om din häst, dina foder eller vikter. Inga kakor. Appen fungerar likadant oavsett svar.</p>
       <details>
         <summary>Vad räknas?</summary>
         <p>Antal besök, ungefärligt land, webbläsare, skärmstorlek och varifrån du kom, samt vilka knappar som används (till exempel Visa exempel eller Dela foder). Ingen IP-adress sparas. Tjänsten som räknar är <span id="privacyProvider"></span>.</p>
@@ -4833,10 +4838,10 @@
       };
       document.getElementById('privacyYes').addEventListener('click', () => answer('yes'));
       document.getElementById('privacyNo').addEventListener('click', () => answer('no'));
+      document.getElementById('privacyClose').addEventListener('click', () => bar.classList.add('hidden')); // no answer saved, asked again next visit
       document.getElementById('privacyLink').addEventListener('click', () => {
         showStatus();
         bar.classList.remove('hidden');
-        bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
 
       if (browserSaysNo()) return; // respected without asking
