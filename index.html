@@ -17,7 +17,38 @@
       if (/^(hav|plommon|marin|salvia)$/.test(savedPalette)) document.documentElement.setAttribute('data-palette', savedPalette);
     } catch (e) { /* storage unavailable: follow the system */ }
   </script>
-  <title>Foderkalkylatorn – Smart Hästfoderstat</title>
+  <title>Foderkalkylator häst – räkna ut foderstat gratis | Foderkalkylatorn</title>
+  <meta name="description" content="Gratis foderkalkylator för häst. Räkna ut foderstat med energi, protein, kalcium, fosfor och magnesium enligt SLU-riktvärden och se kostnaden per dag.">
+  <link rel="canonical" href="https://foderkalkylator.xn--shava-iua.se/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="sv_SE">
+  <meta property="og:site_name" content="Foderkalkylatorn">
+  <meta property="og:title" content="Foderkalkylator häst – räkna ut foderstat gratis">
+  <meta property="og:description" content="Räkna ut hästens foderstat: energi, protein, mineraler och kostnad per dag enligt svenska SLU-riktvärden.">
+  <meta property="og:url" content="https://foderkalkylator.xn--shava-iua.se/">
+  <meta property="og:image" content="https://foderkalkylator.xn--shava-iua.se/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Foderkalkylatorn med hästsko och ax">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Foderkalkylatorn",
+    "url": "https://foderkalkylator.xn--shava-iua.se/",
+    "description": "Gratis foderkalkylator för häst som räknar ut foderstat med energi, smältbart råprotein, kalcium, fosfor och magnesium enligt svenska SLU-riktvärden.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Alla (webbläsare)",
+    "inLanguage": "sv",
+    "isAccessibleForFree": true,
+    "browserRequirements": "Kräver JavaScript",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SEK" },
+    "image": "https://foderkalkylator.xn--shava-iua.se/og-image.png"
+  }
+  </script>
   <link id="pwa-manifest" rel="manifest" href="">
   <link id="apple-icon" rel="apple-touch-icon" href="">
   <style>
@@ -1137,6 +1168,12 @@
     }
 
     /* Footer Disclaimer */
+    .about { max-width: 1340px; margin: 24px auto 0; padding: 0 16px; }
+    .about h2 { font-size: 1.05rem; color: var(--primary); margin-bottom: 6px; }
+    .about p, .about details { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+    .about details { margin-top: 4px; border-top: 1px solid var(--border-light); }
+    .about summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--text-main); }
+    .about details p { padding-bottom: 10px; }
     /* Visit statistics: a small card that slides up from the bottom, can be closed, never blocks anything */
     .privacy-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: flex; justify-content: center; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); pointer-events: none; animation: privacy-up 0.35s ease-out; }
     .privacy-bar.hidden { display: none; }
@@ -2238,6 +2275,32 @@
 
     </div>
   </main>
+
+  <!-- Plain text for search engines and visitors: what the calculator does, in the words people search for -->
+  <section class="about" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">Foderkalkylator för häst: räkna ut foderstat</h2>
+    <p>Foderkalkylatorn är ett gratis verktyg för att räkna ut en foderstat till häst. Du anger hästens vikt, arbete och hälsa samt hur mycket hö, hösilage och kraftfoder den får. Du ser direkt om givan täcker behovet av energi (MJ), smältbart råprotein (g SmRp), kalcium, fosfor och magnesium, och vad foderstaten kostar per dag. Riktvärdena bygger på svenska utfodringsrekommendationer (SLU).</p>
+    <details>
+      <summary>Hur räknar jag ut en foderstat till min häst?</summary>
+      <p>Ange hästens vikt och arbetsnivå, hur mycket grovfoder den får och lägg sedan till kraftfoder och mineralfoder. Appen jämför summan med hästens behov och visar vad som saknas eller är för mycket. Du kan också trycka på Föreslå giva för ett förslag.</p>
+    </details>
+    <details>
+      <summary>Vad betyder SmRp?</summary>
+      <p>Smältbart råprotein är den del av proteinet som hästen kan tillgodogöra sig. Det anges i gram per dag och används för att bedöma om proteinbehovet är täckt.</p>
+    </details>
+    <details>
+      <summary>Vad ska kvoten mellan kalcium och fosfor vara?</summary>
+      <p>Förhållandet mellan kalcium och fosfor (Ca/P) bör ligga mellan 1,2 och 2,0. Foderkalkylatorn visar kvoten för hela givan och varnar när den hamnar utanför.</p>
+    </details>
+    <details>
+      <summary>Sparas mina uppgifter?</summary>
+      <p>Hästar, foder och mängder sparas bara i din egen webbläsare och skickas inte till någon server. Efter första besöket fungerar appen även utan nätverk.</p>
+    </details>
+    <details>
+      <summary>Kan jag lägga in egna foder och dela dem?</summary>
+      <p>Ja. Du kan skapa egna foder med värden från förpackningen och dela dem med andra via en länk, till exempel i Messenger.</p>
+    </details>
+  </section>
 
   <!-- Visit statistics consent (only shown when a statistics site code is set in the script) -->
   <section id="privacyBar" class="privacy-bar hidden" aria-labelledby="privacyTitle">
